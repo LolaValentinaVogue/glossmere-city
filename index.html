@@ -57,7 +57,23 @@ h1 .city{display:block;color:var(--hot);text-shadow:3px 3px 0 var(--soft)}
 .building.small{width:92px}.building.small .body{height:76px}
 .building.tall{width:92px}.building.tall .body{height:138px}
 .awning{position:absolute;left:8px;right:8px;top:35px;height:18px;background:repeating-linear-gradient(90deg,#fff 0 14px,var(--pink) 14px 28px);border:2px solid var(--black);border-radius:4px 4px 12px 12px;z-index:1}
-.b-boutique{left:7%;top:35%;--wall:#ffd1e4;--roof:#2a1628}
+.b-boutique{left:7%;top:35%;--wall:#ffd1e4;--roof:#2a1628;z-index:10}
+.neon-sign{position:absolute;left:50%;top:-86px;transform:translateX(-50%) rotate(-2deg);z-index:5;
+  width:168px;text-align:center;background:rgba(18,8,20,.92);border:2px solid #f4eef5;border-radius:18px;
+  padding:8px 6px 7px;pointer-events:none;
+  box-shadow:0 0 10px rgba(255,79,163,.95),0 0 26px rgba(255,79,163,.75),0 0 54px rgba(233,30,127,.55),inset 0 0 14px rgba(255,79,163,.45);
+  animation:neonPulse 2.6s ease-in-out infinite}
+.neon-sign:before,.neon-sign:after{content:"";position:absolute;bottom:-16px;width:5px;height:16px;background:#2a1628;border-radius:3px}
+.neon-sign:before{left:34px}.neon-sign:after{right:34px}
+.neon-sign .neon-main{display:block;font-size:1.28rem;font-weight:900;letter-spacing:.14em;line-height:1;color:#ffe3f1;
+  text-shadow:0 0 4px #fff,0 0 10px var(--pink),0 0 20px var(--pink),0 0 34px var(--hot)}
+.neon-sign .neon-sub{display:block;margin-top:4px;font-size:.56rem;font-weight:900;letter-spacing:.3em;color:#fff;
+  text-shadow:0 0 6px var(--pink),0 0 14px var(--hot)}
+.neon-sign .neon-cross{color:#f4eef5;text-shadow:0 0 6px #fff,0 0 14px var(--pink)}
+@keyframes neonPulse{
+  0%,100%{box-shadow:0 0 10px rgba(255,79,163,.95),0 0 26px rgba(255,79,163,.75),0 0 54px rgba(233,30,127,.55),inset 0 0 14px rgba(255,79,163,.45)}
+  50%{box-shadow:0 0 14px rgba(255,79,163,1),0 0 38px rgba(255,79,163,.95),0 0 78px rgba(233,30,127,.8),inset 0 0 20px rgba(255,79,163,.65)}
+}
 .b-home{left:25%;top:22%;--wall:#fff0f6;--roof:#e91e7f}
 .b-cafe{right:8%;top:34%;--wall:#fff1d6;--roof:#6b3b2a}
 .b-fabric{right:26%;top:20%;--wall:#e8ddff;--roof:#342536}
@@ -78,7 +94,7 @@ h1 .city{display:block;color:var(--hot);text-shadow:3px 3px 0 var(--soft)}
 @keyframes train{to{transform:translateX(145vw)}}
 .heart-pin{position:absolute;z-index:4;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--pink);color:#fff;font-weight:900;box-shadow:0 5px 14px rgba(0,0,0,.25);cursor:pointer}
 .heart-pin:hover,.heart-pin:focus-visible{transform:scale(1.14);outline:3px solid #fff}
-.lola-wrap{position:absolute;z-index:8;width:86px;height:126px;transform:translate(-50%,-88%);transition:left 2.6s cubic-bezier(.45,.05,.25,1),top 2.6s cubic-bezier(.45,.05,.25,1);pointer-events:none}
+.lola-wrap{position:absolute;z-index:11;width:86px;height:126px;transform:translate(-50%,-88%);transition:left 2.6s cubic-bezier(.45,.05,.25,1),top 2.6s cubic-bezier(.45,.05,.25,1);pointer-events:none}
 .lola{width:100%;height:100%;filter:drop-shadow(0 10px 8px rgba(40,10,35,.32))}
 .lola-wrap.walking .lola{animation:totter .42s ease-in-out infinite alternate}
 .lola-wrap.flip .lola{transform:scaleX(-1)}
@@ -128,6 +144,7 @@ footer{text-align:center;color:var(--muted);padding:24px 8px 0;line-height:1.55}
  .building{transform:scale(.78);transform-origin:bottom left}.building.small,.building.tall{transform:scale(.78)}
  .b-cafe,.b-salon,.b-fabric,.b-station{transform-origin:bottom right}
  .thought{max-width:190px;font-size:.88rem}.lola-wrap{width:74px;height:110px}.day{grid-template-columns:62px 1fr}
+ .neon-sign{left:calc(50% + 46px)}
 }
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
@@ -154,7 +171,7 @@ footer{text-align:center;color:var(--muted);padding:24px 8px 0;line-height:1.55}
         <div class="park"><span class="tree" style="left:12%;bottom:28%"></span><span class="tree" style="right:16%;bottom:42%"></span></div>
         <div class="train" aria-hidden="true"><span></span><span></span><span></span></div>
 
-        <div class="building b-boutique"><div class="body"><div class="roof"></div><div class="sign">BOUTIQUE</div><div class="awning"></div><div class="win l"></div><div class="win r"></div><div class="door"></div></div></div>
+        <div class="building b-boutique"><div class="neon-sign" role="img" aria-label="Glowing pink sign reading Lola Valentina Vogue"><span class="neon-main">LOLA <span class="neon-cross">✦</span></span><span class="neon-sub">VALENTINA VOGUE</span></div><div class="body"><div class="roof"></div><div class="sign">BOUTIQUE</div><div class="awning"></div><div class="win l"></div><div class="win r"></div><div class="door"></div></div></div>
         <div class="building tall b-home"><div class="body"><div class="roof"></div><div class="sign">HOME</div><div class="win l"></div><div class="win r"></div><div class="door"></div></div></div>
         <div class="building small b-fabric"><div class="body"><div class="roof"></div><div class="sign">FABRIC</div><div class="win l"></div><div class="win r"></div><div class="door"></div></div></div>
         <div class="building b-cafe"><div class="body"><div class="roof"></div><div class="sign">CAFÉ</div><div class="awning"></div><div class="win l"></div><div class="win r"></div><div class="door"></div></div></div>
@@ -211,6 +228,7 @@ footer{text-align:center;color:var(--muted);padding:24px 8px 0;line-height:1.55}
         <div class="day"><b>DAY<br>2</b><div><h3>Pink satin, obviously</h3><p>She chose the pink satin dress with silver crosses and immediately demanded a name worthy of her. Several names were considered. None were dramatic enough.</p></div></div>
         <div class="day"><b>DAY<br>3</b><div><h3>Christmas in Glossmere</h3><p>Pink satin with fluffy slippers, hot chocolate with too much cream, cherry cake for creative reasons and presents wrapped like they had survived a small incident.</p></div></div>
         <div class="day"><b>DAY<br>4</b><div><h3>Boxing Day verdict</h3><p>Glam on top, slippers underneath, wrapping paper in her hair. Team Pyjamas or Team Glam? Lola contains multitudes.</p></div></div>
+        <div class="day"><b>DAY<br>5</b><div><h3>The sign lights up</h3><p>Lola built herself a glowing pink boutique sign so Glossmere City can find her after dark. Subtle? Absolutely not, darling. Visible from the canal? That was rather the point.</p></div></div>
       </div>
     </article>
 
