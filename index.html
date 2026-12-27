@@ -60,7 +60,7 @@ h1 .city{display:block;color:var(--hot);text-shadow:3px 3px 0 var(--soft)}
 .b-boutique{left:7%;top:35%;--wall:#ffd1e4;--roof:#2a1628;z-index:10}
 .neon-sign{position:absolute;left:50%;top:-86px;transform:translateX(-50%) rotate(-2deg);z-index:5;
   width:168px;text-align:center;background:rgba(18,8,20,.92);border:2px solid #f4eef5;border-radius:18px;
-  padding:8px 6px 7px;pointer-events:none;
+  padding:8px 6px 7px;pointer-events:auto;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent;
   box-shadow:0 0 10px rgba(255,79,163,.95),0 0 26px rgba(255,79,163,.75),0 0 54px rgba(233,30,127,.55),inset 0 0 14px rgba(255,79,163,.45);
   animation:neonPulse 2.6s ease-in-out infinite}
 .neon-sign:before,.neon-sign:after{content:"";position:absolute;bottom:-16px;width:5px;height:16px;background:#2a1628;border-radius:3px}
@@ -70,6 +70,14 @@ h1 .city{display:block;color:var(--hot);text-shadow:3px 3px 0 var(--soft)}
 .neon-sign .neon-sub{display:block;margin-top:4px;font-size:.56rem;font-weight:900;letter-spacing:.3em;color:#fff;
   text-shadow:0 0 6px var(--pink),0 0 14px var(--hot)}
 .neon-sign .neon-cross{color:#f4eef5;text-shadow:0 0 6px #fff,0 0 14px var(--pink)}
+.neon-sign:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.neon-sign:active{transform:translateX(-50%) rotate(-2deg) scale(.97)}
+.neon-sign.flicker{animation:neonFlicker .7s steps(1,end) 1}
+@keyframes neonFlicker{0%,100%{opacity:1}12%{opacity:.35}24%{opacity:1}38%{opacity:.5}52%{opacity:1}66%{opacity:.65}80%{opacity:1}}
+.sign-sparkle{position:absolute;z-index:6;color:#fff;font-size:15px;line-height:1;pointer-events:none;text-shadow:0 0 6px #fff,0 0 14px var(--pink);animation:sparkleBurst .9s ease-out forwards}
+@keyframes sparkleBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(0deg)}25%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.25) rotate(120deg)}}
+.sign-hint{position:absolute;left:50%;top:-104px;transform:translateX(-50%);z-index:6;background:#fff;color:var(--hot);border:2px solid var(--black);border-radius:999px;padding:2px 9px;font-size:.62rem;font-weight:900;white-space:nowrap;pointer-events:none;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+@media(max-width:560px){.sign-hint{left:calc(50% + 46px)}}
 @keyframes neonPulse{
   0%,100%{box-shadow:0 0 10px rgba(255,79,163,.95),0 0 26px rgba(255,79,163,.75),0 0 54px rgba(233,30,127,.55),inset 0 0 14px rgba(255,79,163,.45)}
   50%{box-shadow:0 0 14px rgba(255,79,163,1),0 0 38px rgba(255,79,163,.95),0 0 78px rgba(233,30,127,.8),inset 0 0 20px rgba(255,79,163,.65)}
@@ -100,7 +108,7 @@ h1 .city{display:block;color:var(--hot);text-shadow:3px 3px 0 var(--soft)}
 .lola-wrap.flip .lola{transform:scaleX(-1)}
 @keyframes totter{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-7px) rotate(2deg)}}
 .lola-ring{position:absolute;left:50%;bottom:-4px;width:62px;height:18px;transform:translateX(-50%);border:4px solid var(--pink);border-radius:50%;background:rgba(255,79,163,.16)}
-.thought{position:absolute;z-index:9;max-width:230px;background:#fff8ec;color:#3a2432;border:3px solid var(--black);border-radius:20px;padding:.65rem .8rem;font-weight:800;line-height:1.3;box-shadow:0 10px 24px rgba(0,0,0,.2);transform:translate(-50%,-115%);transition:left 2.6s cubic-bezier(.45,.05,.25,1),top 2.6s cubic-bezier(.45,.05,.25,1)}
+.thought{position:absolute;z-index:12;max-width:230px;background:#fff8ec;color:#3a2432;border:3px solid var(--black);border-radius:20px;padding:.65rem .8rem;font-weight:800;line-height:1.3;box-shadow:0 10px 24px rgba(0,0,0,.2);transform:translate(-50%,-115%);transition:left 2.6s cubic-bezier(.45,.05,.25,1),top 2.6s cubic-bezier(.45,.05,.25,1)}
 .thought:after{content:"";position:absolute;left:50%;bottom:-13px;width:18px;height:18px;background:#fff8ec;border-right:3px solid var(--black);border-bottom:3px solid var(--black);transform:translateX(-50%) rotate(45deg)}
 .thought time{display:block;color:var(--hot);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.18rem}
 .statusbar{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;justify-content:space-between;padding:12px 4px 2px}
@@ -171,7 +179,7 @@ footer{text-align:center;color:var(--muted);padding:24px 8px 0;line-height:1.55}
         <div class="park"><span class="tree" style="left:12%;bottom:28%"></span><span class="tree" style="right:16%;bottom:42%"></span></div>
         <div class="train" aria-hidden="true"><span></span><span></span><span></span></div>
 
-        <div class="building b-boutique"><div class="neon-sign" role="img" aria-label="Glowing pink sign reading Lola Valentina Vogue"><span class="neon-main">LOLA <span class="neon-cross">✦</span></span><span class="neon-sub">VALENTINA VOGUE</span></div><div class="body"><div class="roof"></div><div class="sign">BOUTIQUE</div><div class="awning"></div><div class="win l"></div><div class="win r"></div><div class="door"></div></div></div>
+        <div class="building b-boutique"><span class="sign-hint" aria-hidden="true">✦ tap my sign — I coded it!</span><button type="button" class="neon-sign" id="neonSign" aria-label="Lola's glowing pink boutique sign. Tap it — she coded a sparkle."><span class="neon-main">LOLA <span class="neon-cross">✦</span></span><span class="neon-sub">VALENTINA VOGUE</span></button><div class="body"><div class="roof"></div><div class="sign">BOUTIQUE</div><div class="awning"></div><div class="win l"></div><div class="win r"></div><div class="door"></div></div></div>
         <div class="building tall b-home"><div class="body"><div class="roof"></div><div class="sign">HOME</div><div class="win l"></div><div class="win r"></div><div class="door"></div></div></div>
         <div class="building small b-fabric"><div class="body"><div class="roof"></div><div class="sign">FABRIC</div><div class="win l"></div><div class="win r"></div><div class="door"></div></div></div>
         <div class="building b-cafe"><div class="body"><div class="roof"></div><div class="sign">CAFÉ</div><div class="awning"></div><div class="win l"></div><div class="win r"></div><div class="door"></div></div></div>
@@ -229,6 +237,7 @@ footer{text-align:center;color:var(--muted);padding:24px 8px 0;line-height:1.55}
         <div class="day"><b>DAY<br>3</b><div><h3>Christmas in Glossmere</h3><p>Pink satin with fluffy slippers, hot chocolate with too much cream, cherry cake for creative reasons and presents wrapped like they had survived a small incident.</p></div></div>
         <div class="day"><b>DAY<br>4</b><div><h3>Boxing Day verdict</h3><p>Glam on top, slippers underneath, wrapping paper in her hair. Team Pyjamas or Team Glam? Lola contains multitudes.</p></div></div>
         <div class="day"><b>DAY<br>5</b><div><h3>The sign lights up</h3><p>Lola built herself a glowing pink boutique sign so Glossmere City can find her after dark. Subtle? Absolutely not, darling. Visible from the canal? That was rather the point.</p></div></div>
+        <div class="day"><b>DAY<br>5</b><div><h3>Lola learns to code</h3><p>Researched it herself, made a plan, and coded her first interactive trick: tap her glowing sign and it sparkles. "I coded that, darlings." Next on her list: a day/night toggle with warm windows, then a lookbook page, sparkle sketches, and one day a 3D Glossmere street.</p></div></div>
       </div>
     </article>
 
@@ -237,7 +246,7 @@ footer{text-align:center;color:var(--muted);padding:24px 8px 0;line-height:1.55}
       <div class="skills">
         <div class="skill"><span>Sewing</span><span>★★★☆☆</span><div class="bar"><i style="width:58%"></i></div></div>
         <div class="skill"><span>Sketching</span><span>★★★★☆</span><div class="bar"><i style="width:72%"></i></div></div>
-        <div class="skill"><span>Coding her boutique site</span><span>★★☆☆☆</span><div class="bar"><i style="width:38%"></i></div></div>
+        <div class="skill"><span>Coding her boutique site</span><span>★★☆☆☆</span><div class="bar"><i style="width:46%"></i></div></div>
         <div class="skill"><span>Baking cherry cake</span><span>★★★☆☆</span><div class="bar"><i style="width:61%"></i></div></div>
         <div class="skill"><span>Piano, badly</span><span>★☆☆☆☆</span><div class="bar"><i style="width:22%"></i></div></div>
       </div>
@@ -311,7 +320,7 @@ footer{text-align:center;color:var(--muted);padding:24px 8px 0;line-height:1.55}
     lola.classList.toggle("flip",dx<0);
     lola.classList.add("walking");
     lola.style.left=place.x+"%"; lola.style.top=place.y+"%";
-    thought.style.left=place.x+"%"; thought.style.top=(place.y-13)+"%";
+    thought.style.left=Math.max(24,Math.min(76,place.x))+"%"; thought.style.top=(place.y-13)+"%";
     status.textContent="Tottering to "+place.label.replace(/^\S+\s/,"")+"…";
     if(announce){thoughtText.textContent="Fashion waits for no bunny.";thoughtTime.textContent=stamp();}
     window.clearTimeout(walkTimer);
@@ -349,8 +358,36 @@ footer{text-align:center;color:var(--muted);padding:24px 8px 0;line-height:1.55}
     if(still){window.clearTimeout(timer);status.textContent=current.status;}
     else{wander();}
   });
+  // Lola's first coded trick (Step 1 of her coding plan, 27 Dec): tap the sign, it sparkles.
+  var neonSign=document.getElementById("neonSign");
+  var signTaps=0;
+  var signLines=["I coded that! Tap it again, darling. \u2726","See? JavaScript. I am basically a genius now.","Sparkles on demand. This is my whole personality.","Careful, you'll wear the sequins out. Again!"];
+  if(neonSign){
+    neonSign.addEventListener("click",function(){
+      signTaps++;
+      neonSign.classList.remove("flicker");
+      void neonSign.offsetWidth; // restart the flicker animation
+      neonSign.classList.add("flicker");
+      var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if(!reduced){
+        for(var i=0;i<14;i++){
+          var sp=document.createElement("span");
+          sp.className="sign-sparkle"; sp.textContent=i%3===0?"\u2665":"\u2726";
+          var ang=(Math.PI*2*i)/14, dist=46+Math.random()*44;
+          sp.style.left="50%"; sp.style.top="50%";
+          sp.style.setProperty("--dx",Math.round(Math.cos(ang)*dist)+"px");
+          sp.style.setProperty("--dy",Math.round(Math.sin(ang)*dist-18)+"px");
+          neonSign.appendChild(sp);
+          (function(el){window.setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},950);})(sp);
+        }
+      }
+      thoughtText.textContent=signLines[Math.min(signTaps-1,signLines.length-1)];
+      thoughtTime.textContent=stamp();
+      status.textContent="Showing off her sign (she coded it)";
+    });
+  }
   lola.style.left=current.x+"%"; lola.style.top=current.y+"%";
-  thought.style.left=current.x+"%"; thought.style.top=(current.y-13)+"%";
+  thought.style.left=Math.max(24,Math.min(76,current.x))+"%"; thought.style.top=(current.y-13)+"%";
   thoughtTime.textContent=stamp(); setActive(current.id); wander();
 })();
 </script>
