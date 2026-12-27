@@ -41,7 +41,7 @@
   #diary li b{color:#ff9ecb}
   #diary.closed ul{display:none}
   .controls{position:fixed;left:0;right:0;bottom:0;z-index:11;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
-  .row{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
+  .row{display:flex;gap:8px;justify-content:center;margin-bottom:8px;flex-wrap:wrap}
   button{font:inherit;cursor:pointer;border-radius:999px;border:2px solid #24102e;min-height:48px;
     padding:8px 16px;font-weight:800;font-size:14px;background:#fff7fa;color:#33152b;touch-action:manipulation}
   button:active{transform:scale(.97)}
@@ -55,7 +55,12 @@
   #fallback .card{max-width:420px;background:#fff7fa;color:#33152b;border-radius:24px;padding:26px 22px}
   #fallback a{color:#e83e8c;font-weight:800}
   #fallback button{margin-top:12px}
-  @media (max-width:480px){ .needs{display:none} .title{max-width:78vw} #diary{bottom:calc(126px + env(safe-area-inset-bottom))} }
+  body.day{background:#9fd9f6;color:#33152b}
+  body.day .title,body.day .needs,body.day #diary{background:rgba(255,247,250,.82);color:#33152b;border-color:rgba(232,62,140,.5)}
+  body.day #diary h2{color:#c2185b}
+  body.day #diary li b{color:#c2185b}
+  body.day .hint{color:#33152b;text-shadow:0 1px 4px rgba(255,255,255,.9)}
+  @media (max-width:480px){ button{padding:8px 10px;font-size:13px} .needs{display:none} .title{max-width:78vw} #diary{bottom:calc(126px + env(safe-area-inset-bottom))} }
 </style>
 </head>
 <body>
@@ -85,6 +90,7 @@
 
 <div class="controls">
   <div class="row">
+    <button id="dayNightBtn" type="button" aria-pressed="true" aria-label="Toggle day and night">🌙 Night</button>
     <button id="wholeBtn" type="button" aria-pressed="false">Whole town</button>
     <button id="followBtn" type="button" class="primary active" aria-pressed="true">Follow Lola</button>
     <a href="index.html" style="text-decoration:none"><button type="button">2D town</button></a>
@@ -161,7 +167,8 @@ scene.background = new THREE.Color(0x1e1238);
 scene.fog = new THREE.Fog(0x1e1238, 80, 160);
 var camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 300);
 
-scene.add(new THREE.HemisphereLight(0xcdd6ff, 0x241638, 0.5));
+var hemiLight = new THREE.HemisphereLight(0xcdd6ff, 0x241638, 0.5);
+scene.add(hemiLight);
 var moonLight = new THREE.DirectionalLight(0xffe3f1, 0.8);
 moonLight.position.set(28, 42, 18);
 moonLight.castShadow = true;
@@ -197,27 +204,31 @@ function labelSprite(text){
 }
 
 /* ---------- ground, streets, canal, park ---------- */
-var ground = new THREE.Mesh(new THREE.PlaneGeometry(150,150), mat(0x1f5c4c));
+var groundMat = mat(0x1f5c4c);
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(150,150), groundMat);
 ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
 
 var LANES = [-13.2, -2.8, 2.8, 13.2];           // where Lola actually walks
 var ROAD_CENTRES = [-16, 0, 16];
+var roadMat = mat(0x211a30), walkMat = mat(0x65587a);
+var dashMat = mat(0xffe9a8,{emissive:0x554411});
 ROAD_CENTRES.forEach(function(c){
   [[5.6,64,c,0],[64,5.6,0,c]].forEach(function(r){
-    var road = new THREE.Mesh(new THREE.PlaneGeometry(r[0],r[1]), mat(0x211a30));
+    var road = new THREE.Mesh(new THREE.PlaneGeometry(r[0],r[1]), roadMat);
     road.rotation.x = -Math.PI/2; road.position.set(r[2],0.02,r[3]); road.receiveShadow = true; scene.add(road);
-    var walk = new THREE.Mesh(new THREE.PlaneGeometry(r[0]+1.6, r[1]+1.6), mat(0x65587a));
+    var walk = new THREE.Mesh(new THREE.PlaneGeometry(r[0]+1.6, r[1]+1.6), walkMat);
     walk.rotation.x = -Math.PI/2; walk.position.set(r[2],0.01,r[3]); walk.receiveShadow = true; scene.add(walk);
   });
   for (var i=-30;i<=30;i+=4){                       // dashed centre lines
     [[0.28,1.8,c,i],[1.8,0.28,i,c]].forEach(function(d){
-      var dash = new THREE.Mesh(new THREE.PlaneGeometry(d[0],d[1]), mat(0xffe9a8,{emissive:0x554411}));
+      var dash = new THREE.Mesh(new THREE.PlaneGeometry(d[0],d[1]), dashMat);
       dash.rotation.x = -Math.PI/2; dash.position.set(d[2],0.035,d[3]); scene.add(dash);
     });
   }
 });
 // canal along the south edge + park lawn
-var canal = new THREE.Mesh(new THREE.PlaneGeometry(64,7), mat(0x2e7fb8,{roughness:0.25,metalness:0.35,emissive:0x0a2c44}));
+var canalMat = mat(0x2e7fb8,{roughness:0.25,metalness:0.35,emissive:0x0a2c44});
+var canal = new THREE.Mesh(new THREE.PlaneGeometry(64,7), canalMat);
 canal.rotation.x = -Math.PI/2; canal.position.set(0,0.03,27.5); scene.add(canal);
 box(10,0.5,8,0x7a5a3a, 8,0.25,21.5);               // park deck by the canal
 
@@ -233,27 +244,32 @@ function tree(x,z,pink){
 [[-20,-20],[20,20],[-20,20],[21,-21],[5,21],[11,22],[-5,-21],[21,5],[-21,-5],[5,-22],[-11,21],[12,20]]
   .forEach(function(p,i){ tree(p[0],p[1], i%2===0); });
 
+var lampBulbMat = mat(0xffd9a0,{emissive:0xffa63d, emissiveIntensity:1.6});
 function lamp(x,z){
   var g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
   var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,3.6,7), mat(0x24102e));
   pole.position.y = 1.8; g.add(pole);
-  var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10),
-    mat(0xffd9a0,{emissive:0xffa63d, emissiveIntensity:1.6}));
+  var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10), lampBulbMat);
   bulb.position.y = 3.75; g.add(bulb);
 }
 [[-4,-4],[4,4],[-4,12],[12,-4],[-12,4],[4,-12],[-18,-18],[18,18],[-18,18],[18,-18]].forEach(function(p){ lamp(p[0],p[1]); });
 
-// stars + moon
+// stars + moon + sun (day/night theme fades these)
+var starsMat, moonMesh, sunMesh;
 (function(){
   var pts = [];
   for (var i=0;i<420;i++){ var a=rng()*Math.PI*2, r=95+rng()*40, y=26+rng()*55;
     pts.push(Math.cos(a)*r, y, Math.sin(a)*r); }
   var geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pts,3));
-  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color:0xffe9f4, size:0.55, sizeAttenuation:true })));
-  var moon = new THREE.Mesh(new THREE.SphereGeometry(4.2,20,16),
-    mat(0xfff3d6,{emissive:0xffdf9e, emissiveIntensity:0.9}));
-  moon.position.set(52,44,-70); scene.add(moon);
+  starsMat = new THREE.PointsMaterial({ color:0xffe9f4, size:0.55, sizeAttenuation:true, transparent:true, depthWrite:false });
+  scene.add(new THREE.Points(geo, starsMat));
+  moonMesh = new THREE.Mesh(new THREE.SphereGeometry(4.2,20,16),
+    mat(0xfff3d6,{emissive:0xffdf9e, emissiveIntensity:0.9, transparent:true}));
+  moonMesh.position.set(52,44,-70); scene.add(moonMesh);
+  sunMesh = new THREE.Mesh(new THREE.SphereGeometry(5,20,16),
+    mat(0xfff6c9,{emissive:0xffd94d, emissiveIntensity:1.1, transparent:true}));
+  sunMesh.position.set(-52,48,-70); sunMesh.visible = false; scene.add(sunMesh);
 })();
 
 /* ---------- buildings ---------- */
@@ -289,6 +305,7 @@ function building(o){
 }
 
 // Boutique with the glowing sign (front faces +x, toward the crossroads)
+var signMat = null;
 var boutique = building({x:-8,z:-8,rot:Math.PI/2,w:9,d:7.5,h:6.5,color:0xff8fbf,roof:0x1c0f2e,label:'BOUTIQUE'});
 (function(){
   var signTex = canvasTexture(1024,384,function(g){
@@ -300,8 +317,8 @@ var boutique = building({x:-8,z:-8,rot:Math.PI/2,w:9,d:7.5,h:6.5,color:0xff8fbf,
     g.font='800 84px "Trebuchet MS", sans-serif'; g.fillStyle='#ff9ecb';
     g.fillText('VALENTINA VOGUE',512,292);
   });
-  var sign = new THREE.Mesh(new THREE.PlaneGeometry(8.6,3.2),
-    new THREE.MeshBasicMaterial({ map:signTex }));
+  signMat = new THREE.MeshBasicMaterial({ map:signTex });
+  var sign = new THREE.Mesh(new THREE.PlaneGeometry(8.6,3.2), signMat);
   sign.rotation.y = Math.PI/2; sign.position.set(-3.4,8.6,-8); scene.add(sign);
   var back = box(0.3,3.5,9,0x180a24,-3.65,8.6,-8); back.castShadow=false;
   [-11,-5].forEach(function(z){ box(0.22,2.4,0.22,0x24102e,-3.6,6.2,z); });
@@ -346,12 +363,13 @@ building({x:24,z:-8,rot:-Math.PI/2,color:0xcfd8ff,roof:0x24102e,h:6,label:'STATI
 })();
 
 // Disco tower (south-west of the park)
+var discoRingMat = null;
 (function(){
   var tower = new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.7,13,14), mat(0x3a2a5e));
   tower.position.set(-8,6.5,24); tower.castShadow = true; scene.add(tower);
+  discoRingMat = mat(0xff7eb9,{emissive:0xff2e93,emissiveIntensity:0.9});
   for (var i=0;i<5;i++){
-    var ring = new THREE.Mesh(new THREE.TorusGeometry(2.25-i*0.08,0.09,8,28),
-      mat(0xff7eb9,{emissive:0xff2e93,emissiveIntensity:0.9}));
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(2.25-i*0.08,0.09,8,28), discoRingMat);
     ring.rotation.x = Math.PI/2; ring.position.set(-8,2.4+i*2.5,24); scene.add(ring);
   }
   var ball = new THREE.Mesh(new THREE.SphereGeometry(2.3,18,14),
@@ -480,6 +498,83 @@ var props = {};
   prop('rest', function(g){ var mug = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.15,0.3,12), mat(0xff4f9a));
     g.add(mug); });
 })();
+
+
+/* ---------- day / night theme ---------- */
+// Default: auto by the visitor's local time (day 07:00-18:59), ?theme=day|night overrides.
+// themeMix 0 = day, 1 = night; the toggle eases between them (instant with reduced motion).
+var dayNightBtn = document.getElementById('dayNightBtn');
+var themeParam = new URLSearchParams(location.search).get('theme');
+var hourNow = new Date().getHours();
+var isNight = themeParam === 'night' ? true
+            : themeParam === 'day' ? false
+            : !(hourNow >= 7 && hourNow < 19);
+var themeMix = isNight ? 1 : 0, themeTarget = themeMix;
+var signGlowBase = 1.5, isAnimating = false;
+function lerpN(a,b,t){ return a + (b-a)*t; }
+var _cDay = new THREE.Color(), _cNight = new THREE.Color();
+function lerpColor(target, dayHex, nightHex, t){
+  _cDay.setHex(dayHex); _cNight.setHex(nightHex);
+  target.copy(_cDay).lerp(_cNight, t);
+}
+function applyTheme(t){
+  lerpColor(scene.background, 0x9fd9f6, 0x1e1238, t);          // pastel sky <-> dusk
+  lerpColor(scene.fog.color, 0xd9f3fb, 0x1e1238, t);
+  scene.fog.near = lerpN(115, 80, t); scene.fog.far = lerpN(230, 160, t);
+  lerpColor(hemiLight.color, 0xeaf6ff, 0xcdd6ff, t);
+  lerpColor(hemiLight.groundColor, 0xffd1e7, 0x241638, t);
+  hemiLight.intensity = lerpN(0.62, 0.5, t);
+  lerpColor(moonLight.color, 0xfff2cc, 0xffe3f1, t);            // sunlight <-> moonlight
+  moonLight.intensity = lerpN(1.12, 0.8, t);
+  renderer.toneMappingExposure = lerpN(0.94, 1.12, t);
+  // windows: pale glass by day, warm glow by night
+  lerpColor(windowMat.color, 0xa8d8f0, 0xffd9a0, t);
+  lerpColor(windowMat.emissive, 0xbfe6f7, 0xffa63d, t);
+  windowMat.emissiveIntensity = lerpN(0.18, 1.25, t);
+  lerpColor(windowMatPink.color, 0xffb9d9, 0xffc2dd, t);
+  lerpColor(windowMatPink.emissive, 0xffc2dd, 0xff6fae, t);
+  windowMatPink.emissiveIntensity = lerpN(0.18, 1.1, t);
+  // street lamps off by day, on by night
+  lerpColor(lampBulbMat.color, 0xf2ead8, 0xffd9a0, t);
+  lerpColor(lampBulbMat.emissive, 0xfff2cc, 0xffa63d, t);
+  lampBulbMat.emissiveIntensity = lerpN(0.04, 1.6, t);
+  // sky bodies
+  starsMat.opacity = t;
+  moonMesh.visible = t > 0.02; moonMesh.material.opacity = t;
+  sunMesh.visible = t < 0.98; sunMesh.material.opacity = 1 - t;
+  // ground palette
+  lerpColor(groundMat.color, 0x2f9e68, 0x1f5c4c, t);
+  lerpColor(roadMat.color, 0x463e55, 0x211a30, t);
+  lerpColor(walkMat.color, 0xb79fd1, 0x65587a, t);
+  dashMat.emissiveIntensity = lerpN(0.08, 1, t);
+  lerpColor(canalMat.color, 0x6fd3f2, 0x2e7fb8, t);
+  lerpColor(canalMat.emissive, 0x9fe8ff, 0x0a2c44, t);
+  canalMat.emissiveIntensity = lerpN(0.12, 1, t);
+  // boutique sign + glows shine harder after dark
+  if (signMat) lerpColor(signMat.color, 0xc9c9c9, 0xffffff, t);
+  signGlowBase = lerpN(0.3, 1.5, t);
+  signGlow.intensity = signGlowBase;
+  cafeGlow.intensity = lerpN(0.12, 0.9, t);
+  if (discoRingMat) discoRingMat.emissiveIntensity = lerpN(0.2, 0.9, t);
+  if (L.ring) L.ring.material.emissiveIntensity = lerpN(0.45, 1.1, t);
+  document.body.classList.toggle('day', t < 0.5);
+}
+function syncDayNightBtn(){
+  dayNightBtn.textContent = isNight ? '🌙 Night' : '☀️ Day';
+  dayNightBtn.setAttribute('aria-pressed', isNight ? 'true' : 'false');
+  dayNightBtn.setAttribute('aria-label', isNight ? 'Night is on. Switch to day' : 'Day is on. Switch to night');
+}
+dayNightBtn.addEventListener('click', function(){
+  isNight = !isNight;
+  themeTarget = isNight ? 1 : 0;
+  syncDayNightBtn();
+  think(isNight ? 'Night mode, darling. Watch the windows glow.'
+                : 'Daylight! Pastel skies suit me, obviously.', false);
+  if (reducedMotion){ themeMix = themeTarget; applyTheme(themeMix);
+    if (!isAnimating) renderer.render(scene, camera); }
+});
+syncDayNightBtn();
+applyTheme(themeMix);
 
 /* ---------- places & autonomy ---------- */
 var PLACES = [
@@ -704,9 +799,16 @@ function angleLerp(a,b,t){
   return a + d * t;
 }
 function animate(){
+  isAnimating = true;
   requestAnimationFrame(animate);
   var dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
+  if (themeMix !== themeTarget){
+    var stepT = dt * 1.4;
+    themeMix = themeTarget > themeMix ? Math.min(themeTarget, themeMix + stepT)
+                                       : Math.max(themeTarget, themeMix - stepT);
+    applyTheme(themeMix);
+  }
 
   // needs drift down; activities top them back up
   needs.energy = clamp(needs.energy - dt*0.55, 4, 100);
@@ -772,7 +874,7 @@ function animate(){
   state.heading = angleLerp(state.heading, state.targetHeading, Math.min(1, dt*7));
   lola.rotation.y = state.heading;
   L.ring.scale.setScalar(1 + Math.sin(elapsed*3.2) * 0.09);
-  signGlow.intensity = 1.35 + Math.sin(elapsed*2.6) * 0.3;
+  signGlow.intensity = signGlowBase + Math.sin(elapsed*2.6) * 0.3 * themeMix;
   if (window.__discoBall) window.__discoBall.rotation.y += dt * 0.7;
 
   // camera
