@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glossmere City 3D — Lola Valentina Vogue</title>
+<meta name="description" content="Watch Lola Valentina Vogue, an original AI bunny fashion designer, wander her 3D town of Glossmere City and decide for herself where to go next.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#1b1030;
+    font-family:"Avenir Next","Trebuchet MS",system-ui,-apple-system,sans-serif;color:#fff7fa}
+  #scene{position:fixed;inset:0;touch-action:none}
+  #scene canvas{display:block}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:flex-start;
+    justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none}
+  .title{pointer-events:auto;background:rgba(24,10,38,.62);border:1px solid rgba(255,158,203,.55);
+    border-radius:16px;padding:7px 12px 8px;backdrop-filter:blur(6px);max-width:62vw}
+  .title h1{margin:0;font-size:17px;letter-spacing:.02em;line-height:1.1}
+  .title h1 .pink{color:#ff7eb9;text-shadow:0 0 12px rgba(255,80,160,.9)}
+  .title p{margin:2px 0 0;font-size:11px;opacity:.88;line-height:1.25}
+  #status{margin-top:6px;display:inline-block;background:#ff4f9a;color:#fff;font-weight:700;
+    font-size:12px;border-radius:999px;padding:4px 10px;box-shadow:0 0 14px rgba(255,79,154,.75)}
+  .needs{pointer-events:auto;background:rgba(24,10,38,.62);border:1px solid rgba(255,158,203,.45);
+    border-radius:16px;padding:8px 10px;backdrop-filter:blur(6px);width:118px;font-size:10px}
+  .needs h2{margin:0 0 5px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+  .need{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:5px;margin:3px 0}
+  .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff7eb9,#ffd1e7);transition:width .6s}
+  #thought{position:fixed;z-index:9;max-width:230px;background:#fff8ec;color:#33152b;border:2px solid #24102e;
+    border-radius:16px;padding:8px 11px;font-size:13px;line-height:1.3;font-weight:600;
+    box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;transform:translate(-50%,-100%)}
+  #thought .when{display:block;color:#e83e8c;font-size:11px;font-weight:800;margin-bottom:2px}
+  #thought:after{content:"";position:absolute;left:50%;bottom:-9px;width:14px;height:14px;background:#fff8ec;
+    border-right:2px solid #24102e;border-bottom:2px solid #24102e;transform:translateX(-50%) rotate(45deg)}
+  #diary{position:fixed;left:10px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:10;width:min(248px,64vw);
+    background:rgba(24,10,38,.66);border:1px solid rgba(255,158,203,.45);border-radius:16px;
+    padding:8px 11px;backdrop-filter:blur(6px);font-size:11.5px;line-height:1.35}
+  #diary h2{margin:0 0 4px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#ffb9d9}
+  #diary ul{margin:0;padding:0;list-style:none}
+  #diary li{margin:4px 0;opacity:.95}
+  #diary li b{color:#ff9ecb}
+  #diary.closed ul{display:none}
+  .controls{position:fixed;left:0;right:0;bottom:0;z-index:11;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+  .row{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
+  button{font:inherit;cursor:pointer;border-radius:999px;border:2px solid #24102e;min-height:48px;
+    padding:8px 16px;font-weight:800;font-size:14px;background:#fff7fa;color:#33152b;touch-action:manipulation}
+  button:active{transform:scale(.97)}
+  button.active{background:#24102e;color:#fff;border-color:#ff7eb9;box-shadow:0 0 14px rgba(255,79,154,.65)}
+  button.primary{background:#ff4f9a;color:#fff}
+  .chips{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chips button{flex:0 0 auto;min-height:42px;font-size:13px;padding:6px 13px;background:rgba(255,247,250,.94)}
+  .hint{text-align:center;font-size:11px;opacity:.85;margin:2px 0 0;text-shadow:0 1px 4px #000}
+  #fallback{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:#24102e;padding:24px;text-align:center}
+  #fallback .card{max-width:420px;background:#fff7fa;color:#33152b;border-radius:24px;padding:26px 22px}
+  #fallback a{color:#e83e8c;font-weight:800}
+  #fallback button{margin-top:12px}
+  @media (max-width:480px){ .needs{display:none} .title{max-width:78vw} #diary{bottom:calc(126px + env(safe-area-inset-bottom))} }
+</style>
+</head>
+<body>
+<div id="scene" aria-label="3D Glossmere City. Lola the bunny fashion designer wanders the town and chooses where to go."></div>
+
+<div class="topbar">
+  <div class="title">
+    <h1>Glossmere City <span class="pink">3D</span> 🎀</h1>
+    <p>Lola decides where she goes. You just watch, darling.</p>
+    <span id="status">Waking up in Glossmere…</span>
+  </div>
+  <div class="needs" aria-label="Lola's needs">
+    <h2>Lola feels</h2>
+    <div class="need"><span>Energy</span><span class="bar"><i id="need-energy"></i></span></div>
+    <div class="need"><span>Inspired</span><span class="bar"><i id="need-inspiration"></i></span></div>
+    <div class="need"><span>Full tummy</span><span class="bar"><i id="need-hunger"></i></span></div>
+    <div class="need"><span>Sociable</span><span class="bar"><i id="need-social"></i></span></div>
+  </div>
+</div>
+
+<div id="thought"><span class="when" id="thoughtWhen"></span><span id="thoughtText">Morning, Glossmere.</span></div>
+
+<section id="diary" aria-label="Lola's decision diary">
+  <h2>✦ Lola's decisions <button id="diaryToggle" type="button" style="min-height:0;padding:1px 9px;font-size:11px;float:right">hide</button></h2>
+  <ul id="diaryList"></ul>
+</section>
+
+<div class="controls">
+  <div class="row">
+    <button id="wholeBtn" type="button" aria-pressed="false">Whole town</button>
+    <button id="followBtn" type="button" class="primary active" aria-pressed="true">Follow Lola</button>
+    <a href="index.html" style="text-decoration:none"><button type="button">2D town</button></a>
+  </div>
+  <div class="chips" id="chips" aria-label="Suggest a place to Lola"></div>
+  <p class="hint">Drag to look around · pinch to zoom · tap a place to suggest it (she may say no)</p>
+</div>
+
+<div id="fallback"><div class="card">
+  <h2 id="fallbackTitle">Glossmere 3D needs WebGL</h2>
+  <p id="fallbackText">Your browser could not start the 3D town. Lola is still tottering around the flat version.</p>
+  <p><a href="index.html">← Back to the 2D Glossmere City</a></p>
+  <button id="wanderAnyway" type="button" style="display:none">Let her wander anyway</button>
+</div></div>
+
+<script>
+  // Load Three.js (UMD build) with a CDN fallback. If both fail, show the fallback card.
+  window.__threeFailed = function(){
+    document.getElementById('fallbackTitle').textContent = 'Glossmere 3D could not load';
+    document.getElementById('fallbackText').textContent =
+      'The 3D library did not arrive (connection hiccup, probably). Lola is still tottering around the flat version.';
+    document.getElementById('fallback').style.display = 'grid';
+  };
+  (function(){
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
+    s.onload = function(){ if (window.THREE) window.__startGlossmere(); else window.__threeFailed(); };
+    s.onerror = function(){
+      var s2 = document.createElement('script');
+      s2.src = 'https://unpkg.com/three@0.149.0/build/three.min.js';
+      s2.onload = s.onload; s2.onerror = window.__threeFailed;
+      document.head.appendChild(s2);
+    };
+    document.head.appendChild(s);
+    setTimeout(function(){ if (!window.THREE && !window.__glossmereStarted) window.__threeFailed(); }, 12000);
+  })();
+</script>
+<script>
+window.__startGlossmere = function(){
+'use strict';
+window.__glossmereStarted = true;
+var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- tiny seeded RNG so her day is varied but not chaotic ---------- */
+var seedParam = new URLSearchParams(location.search).get('seed');
+var seed = seedParam ? parseInt(seedParam, 10) : (Math.floor(Date.now() / 86400000) % 100000);
+function rng(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+function pick(a){ return a[Math.floor(rng() * a.length)]; }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function nowTime(){ var d = new Date(); return d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0'); }
+
+/* ---------- renderer / scene ---------- */
+var container = document.getElementById('scene');
+var renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias:true });
+  if (!renderer.getContext()) throw new Error('no webgl');
+} catch(e) {
+  document.getElementById('fallback').style.display = 'grid';
+  return;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+container.appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1e1238);
+scene.fog = new THREE.Fog(0x1e1238, 80, 160);
+var camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 300);
+
+scene.add(new THREE.HemisphereLight(0xcdd6ff, 0x241638, 0.5));
+var moonLight = new THREE.DirectionalLight(0xffe3f1, 0.8);
+moonLight.position.set(28, 42, 18);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(1024, 1024);
+moonLight.shadow.camera.left = -42; moonLight.shadow.camera.right = 42;
+moonLight.shadow.camera.top = 42; moonLight.shadow.camera.bottom = -42;
+scene.add(moonLight);
+var signGlow = new THREE.PointLight(0xff4f9a, 1.5, 26); signGlow.position.set(-2, 7, -8); scene.add(signGlow);
+var cafeGlow = new THREE.PointLight(0xffb36b, 0.9, 20); cafeGlow.position.set(-2, 5, 8); scene.add(cafeGlow);
+
+/* ---------- helpers ---------- */
+function mat(color, opts){ return new THREE.MeshStandardMaterial(Object.assign({ color:color, roughness:0.85, metalness:0.02 }, opts || {})); }
+function box(w,h,d,color,x,y,z,parent){
+  var m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(color));
+  m.position.set(x||0,y||0,z||0); m.castShadow = true; m.receiveShadow = true;
+  (parent || scene).add(m); return m;
+}
+function canvasTexture(w,h,draw){
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+}
+function labelSprite(text){
+  var tex = canvasTexture(512, 128, function(g){
+    g.fillStyle = 'rgba(24,10,38,0.82)';
+    g.beginPath(); g.roundRect ? g.roundRect(56,22,400,84,42) : g.rect(56,22,400,84); g.fill();
+    g.strokeStyle = '#ff7eb9'; g.lineWidth = 5; g.stroke();
+    g.fillStyle = '#fff7fa'; g.font = '800 44px "Trebuchet MS", sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 66);
+  });
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true, depthWrite:false }));
+  sp.scale.set(5.6, 1.4, 1); return sp;
+}
+
+/* ---------- ground, streets, canal, park ---------- */
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(150,150), mat(0x1f5c4c));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+var LANES = [-13.2, -2.8, 2.8, 13.2];           // where Lola actually walks
+var ROAD_CENTRES = [-16, 0, 16];
+ROAD_CENTRES.forEach(function(c){
+  [[5.6,64,c,0],[64,5.6,0,c]].forEach(function(r){
+    var road = new THREE.Mesh(new THREE.PlaneGeometry(r[0],r[1]), mat(0x211a30));
+    road.rotation.x = -Math.PI/2; road.position.set(r[2],0.02,r[3]); road.receiveShadow = true; scene.add(road);
+    var walk = new THREE.Mesh(new THREE.PlaneGeometry(r[0]+1.6, r[1]+1.6), mat(0x65587a));
+    walk.rotation.x = -Math.PI/2; walk.position.set(r[2],0.01,r[3]); walk.receiveShadow = true; scene.add(walk);
+  });
+  for (var i=-30;i<=30;i+=4){                       // dashed centre lines
+    [[0.28,1.8,c,i],[1.8,0.28,i,c]].forEach(function(d){
+      var dash = new THREE.Mesh(new THREE.PlaneGeometry(d[0],d[1]), mat(0xffe9a8,{emissive:0x554411}));
+      dash.rotation.x = -Math.PI/2; dash.position.set(d[2],0.035,d[3]); scene.add(dash);
+    });
+  }
+});
+// canal along the south edge + park lawn
+var canal = new THREE.Mesh(new THREE.PlaneGeometry(64,7), mat(0x2e7fb8,{roughness:0.25,metalness:0.35,emissive:0x0a2c44}));
+canal.rotation.x = -Math.PI/2; canal.position.set(0,0.03,27.5); scene.add(canal);
+box(10,0.5,8,0x7a5a3a, 8,0.25,21.5);               // park deck by the canal
+
+function tree(x,z,pink){
+  var g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+  var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,1.8,7), mat(0x6b4632));
+  trunk.position.y = 0.9; trunk.castShadow = true; g.add(trunk);
+  [[0,2.9,0,1.5],[0.9,2.3,0.3,1.0],[-0.9,2.4,-0.2,1.05]].forEach(function(s){
+    var ball = new THREE.Mesh(new THREE.SphereGeometry(s[3],12,10), mat(pink?0xff9ecb:0x3f9e74));
+    ball.position.set(s[0],s[1],s[2]); ball.castShadow = true; g.add(ball);
+  });
+}
+[[-20,-20],[20,20],[-20,20],[21,-21],[5,21],[11,22],[-5,-21],[21,5],[-21,-5],[5,-22],[-11,21],[12,20]]
+  .forEach(function(p,i){ tree(p[0],p[1], i%2===0); });
+
+function lamp(x,z){
+  var g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+  var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,3.6,7), mat(0x24102e));
+  pole.position.y = 1.8; g.add(pole);
+  var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10),
+    mat(0xffd9a0,{emissive:0xffa63d, emissiveIntensity:1.6}));
+  bulb.position.y = 3.75; g.add(bulb);
+}
+[[-4,-4],[4,4],[-4,12],[12,-4],[-12,4],[4,-12],[-18,-18],[18,18],[-18,18],[18,-18]].forEach(function(p){ lamp(p[0],p[1]); });
+
+// stars + moon
+(function(){
+  var pts = [];
+  for (var i=0;i<420;i++){ var a=rng()*Math.PI*2, r=95+rng()*40, y=26+rng()*55;
+    pts.push(Math.cos(a)*r, y, Math.sin(a)*r); }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts,3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color:0xffe9f4, size:0.55, sizeAttenuation:true })));
+  var moon = new THREE.Mesh(new THREE.SphereGeometry(4.2,20,16),
+    mat(0xfff3d6,{emissive:0xffdf9e, emissiveIntensity:0.9}));
+  moon.position.set(52,44,-70); scene.add(moon);
+})();
+
+/* ---------- buildings ---------- */
+var windowMat = mat(0xffd9a0,{emissive:0xffa63d, emissiveIntensity:1.25});
+var windowMatPink = mat(0xffc2dd,{emissive:0xff6fae, emissiveIntensity:1.1});
+function building(o){
+  var g = new THREE.Group(); g.position.set(o.x,0,o.z); g.rotation.y = o.rot||0; scene.add(g);
+  var w=o.w||8, d=o.d||7, h=o.h||6;
+  box(w,h,d,o.color,0,h/2,0,g);
+  var roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.78, 2.6, 4), mat(o.roof||0x24102e));
+  roof.position.y = h+1.3; roof.rotation.y = Math.PI/4; roof.scale.set(w/Math.max(w,d),1,d/Math.max(w,d));
+  roof.castShadow = true; g.add(roof);
+  // door on local +z face
+  box(1.5,2.6,0.18,0x24102e,0,1.3,d/2+0.05,g);
+  var knob = new THREE.Mesh(new THREE.SphereGeometry(0.11,8,8), mat(0xd9d9e3,{metalness:0.8,roughness:0.3}));
+  knob.position.set(0.5,1.3,d/2+0.2); g.add(knob);
+  // warm windows on front + sides
+  var cols = Math.max(2, Math.floor(w/2.4)), rows = Math.max(1, Math.floor(h/2.6));
+  for (var r=0;r<rows;r++) for (var c=0;c<cols;c++){
+    if (r===0 && c===Math.floor(cols/2)) continue;
+    var win = new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.3), (r+c)%3===0?windowMatPink:windowMat);
+    win.position.set(-w/2+1.4+c*(w-2.8)/(cols-1||1), 1.9+r*2.5, d/2+0.06); g.add(win);
+  }
+  [-1,1].forEach(function(side){
+    for (var r2=0;r2<rows;r2++){
+      var win2 = new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.3), windowMat);
+      win2.rotation.y = side*Math.PI/2;
+      win2.position.set(side*(w/2+0.06), 1.9+r2*2.5, 0); g.add(win2);
+    }
+  });
+  if (o.label){ var lab = labelSprite(o.label); lab.position.set(o.x, h+4.1, o.z); scene.add(lab); }
+  return g;
+}
+
+// Boutique with the glowing sign (front faces +x, toward the crossroads)
+var boutique = building({x:-8,z:-8,rot:Math.PI/2,w:9,d:7.5,h:6.5,color:0xff8fbf,roof:0x1c0f2e,label:'BOUTIQUE'});
+(function(){
+  var signTex = canvasTexture(1024,384,function(g){
+    g.fillStyle = '#180a24'; g.fillRect(0,0,1024,384);
+    g.strokeStyle = '#e8e8f2'; g.lineWidth = 10; g.strokeRect(18,18,988,348);
+    g.textAlign='center'; g.shadowColor='#ff2e93'; g.shadowBlur=46;
+    g.fillStyle='#ffe3f1'; g.font='900 150px "Trebuchet MS", sans-serif';
+    g.fillText('LOLA ✦',512,168);
+    g.font='800 84px "Trebuchet MS", sans-serif'; g.fillStyle='#ff9ecb';
+    g.fillText('VALENTINA VOGUE',512,292);
+  });
+  var sign = new THREE.Mesh(new THREE.PlaneGeometry(8.6,3.2),
+    new THREE.MeshBasicMaterial({ map:signTex }));
+  sign.rotation.y = Math.PI/2; sign.position.set(-3.4,8.6,-8); scene.add(sign);
+  var back = box(0.3,3.5,9,0x180a24,-3.65,8.6,-8); back.castShadow=false;
+  [-11,-5].forEach(function(z){ box(0.22,2.4,0.22,0x24102e,-3.6,6.2,z); });
+  var awnTex = canvasTexture(256,64,function(g){
+    for (var i=0;i<8;i++){ g.fillStyle = i%2?'#fff7fa':'#ff4f9a'; g.fillRect(i*32,0,32,64); }
+  });
+  awnTex.wrapS = THREE.RepeatWrapping;
+  var awning = new THREE.Mesh(new THREE.BoxGeometry(1.7,0.14,6.4),
+    new THREE.MeshStandardMaterial({ map:awnTex, roughness:0.8 }));
+  awning.position.set(-2.9,3.15,-8); awning.rotation.z = -0.42; awning.castShadow = true; scene.add(awning);
+})();
+
+building({x:8,  z:-8, rot:-Math.PI/2, color:0xfff1dd, roof:0x5a2d4d, h:5.5, label:'HOME'});
+building({x:-8, z:8,  rot:Math.PI/2,  color:0xffb9d9, roof:0x1c0f2e, h:5.5, label:'CAFÉ'});
+building({x:8,  z:8,  rot:-Math.PI/2, color:0xd9c8ff, roof:0x3a1440, h:6,   label:'FABRIC'});
+building({x:-8, z:-24,rot:0,          color:0xcfe8ff, roof:0x24102e, h:7,   label:'LIBRARY'});
+building({x:8,  z:-24,rot:0,          color:0x2b2438, roof:0xff4f9a, h:6,   label:'MUSIC'});
+building({x:-24,z:8,  rot:Math.PI/2,  color:0xffd1e7, roof:0x5a2d4d, h:5.5, label:'SALON'});
+building({x:-24,z:-8, rot:Math.PI/2,  color:0xe6ddff, roof:0x24102e, h:6});
+building({x:24, z:8,  rot:-Math.PI/2, color:0xfff1dd, roof:0x3a1440, h:5.5});
+building({x:-24,z:-24,rot:Math.PI/4,  color:0xffc2dd, roof:0x24102e, h:6});
+building({x:24, z:24, rot:-Math.PI/4, color:0xd9c8ff, roof:0x5a2d4d, h:6.5});
+building({x:-24,z:24, rot:Math.PI/2,  color:0xffe0ec, roof:0x24102e, h:5.5});
+
+// Station + little train (east side)
+building({x:24,z:-8,rot:-Math.PI/2,color:0xcfd8ff,roof:0x24102e,h:6,label:'STATION'});
+(function(){
+  box(3.4,0.5,16,0x8d7d99,19.6,0.25,-8);                       // platform
+  var train = new THREE.Group(); train.position.set(21.6,0,-8); scene.add(train);
+  box(2.2,2.2,9,0xff4f9a,0,1.7,0,train);
+  box(2.3,0.5,9.2,0x24102e,0,3.05,0,train);
+  for (var i=0;i<5;i++){
+    var win = new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.9), windowMat);
+    win.rotation.y = -Math.PI/2; win.position.set(-1.12,1.95,-3.4+i*1.7); train.add(win);
+  }
+  [-3.4,3.4].forEach(function(z){
+    [-0.8,0.8].forEach(function(x){
+      var wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.3,14), mat(0x24102e));
+      wheel.rotation.z = Math.PI/2; wheel.position.set(x,0.55,z); train.add(wheel);
+    });
+  });
+})();
+
+// Disco tower (south-west of the park)
+(function(){
+  var tower = new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.7,13,14), mat(0x3a2a5e));
+  tower.position.set(-8,6.5,24); tower.castShadow = true; scene.add(tower);
+  for (var i=0;i<5;i++){
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(2.25-i*0.08,0.09,8,28),
+      mat(0xff7eb9,{emissive:0xff2e93,emissiveIntensity:0.9}));
+    ring.rotation.x = Math.PI/2; ring.position.set(-8,2.4+i*2.5,24); scene.add(ring);
+  }
+  var ball = new THREE.Mesh(new THREE.SphereGeometry(2.3,18,14),
+    mat(0xe8e8f2,{metalness:0.9,roughness:0.18,emissive:0x664466,emissiveIntensity:0.5}));
+  ball.position.set(-8,15.4,24); ball.castShadow = true; scene.add(ball);
+  var lab = labelSprite('DISCO'); lab.position.set(-8,19.6,24); scene.add(lab);
+  window.__discoBall = ball;
+  var parkLab = labelSprite('PARK'); parkLab.position.set(8,6.4,23); scene.add(parkLab);
+})();
+/* ---------- Lola, built from primitives ---------- */
+var lola = new THREE.Group(); scene.add(lola);
+var L = {};   // moving parts
+(function buildLola(){
+  var cream=0xfff3e2, pink=0xff4f9a, dark=0x1c1026;
+  // dress: bell skirt + torso
+  var skirt = new THREE.Mesh(new THREE.ConeGeometry(0.68,0.95,18), mat(pink));
+  skirt.position.y = 1.08; skirt.castShadow = true; lola.add(skirt);
+  var hem = new THREE.Mesh(new THREE.TorusGeometry(0.74,0.09,8,22), mat(0x180a24));
+  hem.rotation.x = Math.PI/2; hem.position.y = 0.62; lola.add(hem);
+  var torso = new THREE.Mesh(new THREE.SphereGeometry(0.46,16,12), mat(0xff8fbf));
+  torso.scale.set(1,1.05,0.9); torso.position.y = 1.62; torso.castShadow = true; lola.add(torso);
+  // silver cross necklace
+  box(0.09,0.34,0.05,0xe8e8f2,0,1.62,0.44,lola);
+  box(0.26,0.09,0.05,0xe8e8f2,0,1.68,0.44,lola);
+  // head
+  var head = new THREE.Group(); head.position.y = 2.42; lola.add(head); L.head = head;
+  var skull = new THREE.Mesh(new THREE.SphereGeometry(0.56,20,16), mat(cream));
+  skull.castShadow = true; head.add(skull);
+  var muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.3,14,10), mat(0xffffff));
+  muzzle.scale.set(1.05,0.72,0.8); muzzle.position.set(0,-0.16,0.42); head.add(muzzle);
+  var nose = new THREE.Mesh(new THREE.SphereGeometry(0.09,10,8), mat(pink));
+  nose.position.set(0,-0.08,0.68); head.add(nose);
+  [-1,1].forEach(function(s){
+    var eye = new THREE.Mesh(new THREE.SphereGeometry(0.095,10,8), mat(0x14081c,{roughness:0.3}));
+    eye.position.set(s*0.21,0.1,0.5); head.add(eye);
+    var spark = new THREE.Mesh(new THREE.SphereGeometry(0.032,8,6), mat(0xffffff,{emissive:0xffffff,emissiveIntensity:1}));
+    spark.position.set(s*0.18,0.16,0.58); head.add(spark);
+    for (var i=0;i<3;i++){  // lash flicks
+      var lash = box(0.16,0.035,0.035,0x14081c, s*(0.3+i*0.045), 0.2+i*0.035, 0.47, head);
+      lash.rotation.z = s*(0.5+i*0.25);
+    }
+    var blush = new THREE.Mesh(new THREE.CircleGeometry(0.11,12),
+      new THREE.MeshBasicMaterial({ color:0xff9ecb, transparent:true, opacity:0.85 }));
+    blush.position.set(s*0.38,-0.12,0.45); blush.rotation.y = s*0.5; head.add(blush);
+  });
+  // hair: dark cap + long back + pink streak + bow
+  var hair = new THREE.Mesh(new THREE.SphereGeometry(0.62,18,14), mat(dark));
+  hair.scale.set(1.02,1.08,1.02); hair.position.set(0,0.14,-0.13); hair.castShadow = true; head.add(hair);
+  var hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.55,14,12), mat(dark));
+  hairBack.scale.set(1.05,1.9,0.62); hairBack.position.set(0,-0.75,-0.42); hairBack.castShadow = true; head.add(hairBack);
+  var streak = new THREE.Mesh(new THREE.SphereGeometry(0.3,10,8), mat(0xff2e93));
+  streak.scale.set(0.42,1.7,0.3); streak.position.set(0.42,-0.35,-0.18); streak.rotation.z = 0.18; head.add(streak);
+  var fringe = new THREE.Mesh(new THREE.SphereGeometry(0.5,14,10), mat(dark));
+  fringe.scale.set(1.05,0.55,0.7); fringe.position.set(0,0.42,0.3); head.add(fringe);
+  [-1,1].forEach(function(s){
+    var bowWing = new THREE.Mesh(new THREE.ConeGeometry(0.2,0.42,10), mat(pink));
+    bowWing.rotation.z = s*Math.PI/2.3; bowWing.position.set(s*0.26,0.78,0.18); head.add(bowWing);
+  });
+  var bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8), mat(0xff2e93));
+  bowKnot.position.set(0,0.78,0.2); head.add(bowKnot);
+  // ears: one up, one flopped
+  function ear(side, flop){
+    var pivot = new THREE.Group(); pivot.position.set(side*0.3,0.52,-0.05); head.add(pivot);
+    var outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.17,0.72,4,10), mat(cream));
+    outer.position.y = 0.55; outer.castShadow = true; pivot.add(outer);
+    var inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.5,4,8), mat(0xff9ecb));
+    inner.position.set(0,0.55,0.11); pivot.add(inner);
+    pivot.rotation.z = flop ? side*1.95 : side*-0.16;
+    return pivot;
+  }
+  L.earUp = ear(-1,false); L.earFlop = ear(1,true);
+  // arms + legs with pivots for walking swing
+  function limb(x,y,len,r,color,shoe){
+    var pivot = new THREE.Group(); pivot.position.set(x,y,0); lola.add(pivot);
+    var seg = new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,8), mat(color));
+    seg.position.y = -len/2; seg.castShadow = true; pivot.add(seg);
+    if (shoe){
+      var s = new THREE.Mesh(new THREE.SphereGeometry(0.24,12,10), mat(0xff2e93));
+      s.scale.set(0.95,0.62,1.45); s.position.set(0,-len-0.12,0.12); s.castShadow = true; pivot.add(s);
+      var sole = box(0.4,0.13,0.68,0xffffff,0,-len-0.26,0.12,pivot);
+    }
+    return pivot;
+  }
+  L.armL = limb(-0.52,1.82,0.62,0.13,cream);
+  L.armR = limb( 0.52,1.82,0.62,0.13,cream);
+  L.legL = limb(-0.26,0.78,0.5,0.15,cream,true);
+  L.legR = limb( 0.26,0.78,0.5,0.15,cream,true);
+  var tail = new THREE.Mesh(new THREE.SphereGeometry(0.26,12,10), mat(0xffffff));
+  tail.position.set(0,0.95,-0.62); lola.add(tail);
+  // pink ring + blob shadow
+  var ring = new THREE.Mesh(new THREE.TorusGeometry(0.95,0.07,8,36),
+    mat(0xff4f9a,{emissive:0xff2e93,emissiveIntensity:1.1}));
+  ring.rotation.x = Math.PI/2; ring.position.y = 0.07; lola.add(ring); L.ring = ring;
+  var blob = new THREE.Mesh(new THREE.CircleGeometry(0.85,20),
+    new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.28 }));
+  blob.rotation.x = -Math.PI/2; blob.position.y = 0.045; lola.add(blob);
+  lola.scale.setScalar(1.18);
+})();
+
+/* activity props, shown in front of her while she works */
+var props = {};
+(function(){
+  function prop(name, build){
+    var g = new THREE.Group(); g.position.set(0,1.15,0.85); g.visible = false;
+    build(g); lola.add(g); props[name] = g;
+  }
+  prop('code', function(g){ box(0.85,0.08,0.6,0x24102e,0,0,0,g);
+    var scr = box(0.85,0.6,0.06,0x9fe8ff,0,0.32,-0.3,g); scr.rotation.x = -0.25; });
+  prop('sew', function(g){ var hoop = new THREE.Mesh(new THREE.TorusGeometry(0.42,0.06,8,24), mat(0xd9a05b));
+    g.add(hoop); var cloth = new THREE.Mesh(new THREE.CircleGeometry(0.4,20), mat(0xffc2dd));
+    cloth.position.z = 0.01; g.add(cloth); });
+  prop('bake', function(g){ box(0.9,0.07,0.6,0xd9d9e3,0,-0.1,0,g);
+    var cake = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.38,0.34,14), mat(0xfff1dd));
+    cake.position.y = 0.12; g.add(cake);
+    var cherry = new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8), mat(0xd90452));
+    cherry.position.y = 0.38; g.add(cherry); });
+  prop('sketch', function(g){ box(0.8,1.0,0.06,0xffffff,0,0.15,0,g);
+    box(0.55,0.7,0.03,0xff9ecb,0,0.15,0.05,g); });
+  prop('piano', function(g){ box(1.25,0.32,0.55,0x180a24,0,-0.15,0.15,g);
+    box(1.1,0.06,0.34,0xffffff,0,0.02,0.28,g); });
+  prop('garden', function(g){ box(0.45,0.5,0.45,0x3f9e74,0,-0.05,0,g);
+    var flower = new THREE.Mesh(new THREE.SphereGeometry(0.2,10,8), mat(0xff2e93));
+    flower.position.y = 0.4; g.add(flower); });
+  prop('read', function(g){ var b1 = box(0.5,0.7,0.06,0x5a2d8f,-0.24,0,0,g); b1.rotation.y = 0.35;
+    var b2 = box(0.5,0.7,0.06,0x7a4db5,0.24,0,0,g); b2.rotation.y = -0.35; });
+  prop('rest', function(g){ var mug = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.15,0.3,12), mat(0xff4f9a));
+    g.add(mug); });
+})();
+
+/* ---------- places & autonomy ---------- */
+var PLACES = [
+  { id:'boutique', name:'Boutique', chip:'🎀 Boutique', door:[-2.8,-8],  face:-Math.PI/2, activity:'sew',    need:'inspiration', status:'Sewing in her boutique',
+    thoughts:['Inspiration is low. Sewing something pink will fix it.','The boutique calls. These seams will not sew themselves, darling.','New dress idea. Emergency. To the boutique.'] },
+  { id:'home', name:'Home', chip:'🏠 Home', door:[2.8,-8], face:Math.PI/2, activity:'code', need:'energy', status:'Coding at home',
+    thoughts:['Home to code. Glossmere will not build itself.','Energy dip. Laptop, blanket, code. In that order.','I have a coding idea and it simply cannot wait.'] },
+  { id:'cafe', name:'Café', chip:'🍒 Café', door:[-2.8,8], face:-Math.PI/2, activity:'bake', need:'hunger', status:'Baking cherry cake',
+    thoughts:['Tummy is staging a protest. Cherry cake counts as research.','Café. Cake. No further questions.','Hungry bunny, happy bunny — café first.'] },
+  { id:'fabric', name:'Fabric shop', chip:'🧵 Fabric', door:[2.8,8], face:Math.PI/2, activity:'sew', need:'inspiration', status:'Choosing fabric',
+    thoughts:['I need fabric with main-character energy.','Black lace fixes everything. Fabric shop, obviously.','Ribbon restock. This is not a drill.'] },
+  { id:'library', name:'Library', chip:'📚 Library', door:[-8,-13.2], face:Math.PI, activity:'read', need:'inspiration', status:'Reading in the library',
+    thoughts:['Library. Fashion history counts as studying.','Quiet corner, big book, bigger dreams.','Research era. To the library.'] },
+  { id:'music', name:'Music studio', chip:'🎹 Music', door:[8,-13.2], face:Math.PI, activity:'piano', need:'social', status:'Practising piano (badly)',
+    thoughts:['Piano practice. The neighbours have been warned.','Music studio. I play three notes beautifully now.','Feeling sociable — studio, where the noise lives.'] },
+  { id:'salon', name:'Salon', chip:'💄 Salon', door:[-13.2,8], face:-Math.PI/2, activity:'rest', need:'social', status:'Gossiping at the salon',
+    thoughts:['Salon gossip is a food group. Off I go.','Hair needs witnesses. Salon time.','Sociable era. The salon chair is calling.'] },
+  { id:'station', name:'Station', chip:'🚂 Station', door:[13.2,-8], face:Math.PI/2, activity:'sketch', need:'social', status:'Sketching at the station',
+    thoughts:['Station sketching. Trains are just fashion shows that move.','People-watching for outfit ideas. Station.','Wanderlust, but make it local. To the station.'] },
+  { id:'park', name:'Park & canal', chip:'🌸 Park', door:[8,13.2], face:0, activity:'garden', need:'energy', status:'Gardening by the canal',
+    thoughts:['Canal air and pink blossom. Recharging.','The roses need me. Park, darling.','Sketch by the canal, obviously. Inspiration lives there.'] },
+  { id:'disco', name:'Disco tower', chip:'🪩 Disco', door:[-8,13.2], face:0, activity:'rest', need:'social', status:'Dancing by the disco tower',
+    thoughts:['Disco tower. A bunny must sparkle in public sometimes.','Energy low, sparkle lower. Disco fixes both.','Tiny dance break. Non-negotiable.'] }
+];
+var placeById = {}; PLACES.forEach(function(p){ placeById[p.id] = p; });
+
+var needs = { energy:72, inspiration:46, hunger:58, social:64 };
+var state = { mode:'idle', place:null, path:[], pathI:0, timer:0, speed:3.4,
+              heading:Math.PI, targetHeading:Math.PI, walkPhase:0, changedMind:false, suggested:null };
+lola.position.set(-2.8, 0, -2.8);
+
+var statusEl = document.getElementById('status');
+var thoughtEl = document.getElementById('thought');
+var thoughtText = document.getElementById('thoughtText');
+var thoughtWhen = document.getElementById('thoughtWhen');
+var diaryList = document.getElementById('diaryList');
+function setStatus(s){ statusEl.textContent = s; }
+function think(text, diary){
+  thoughtWhen.textContent = nowTime() + ' — Lola thinks';
+  thoughtText.textContent = text;
+  if (diary !== false){
+    var li = document.createElement('li');
+    li.innerHTML = '<b>' + nowTime() + '</b> ' ;
+    li.appendChild(document.createTextNode(text));
+    diaryList.insertBefore(li, diaryList.firstChild);
+    while (diaryList.children.length > 5) diaryList.removeChild(diaryList.lastChild);
+  }
+}
+function updateNeedBars(){
+  ['energy','inspiration','hunger','social'].forEach(function(k){
+    var el = document.getElementById('need-' + k);
+    if (el) el.style.width = clamp(needs[k],0,100) + '%';
+  });
+}
+
+/* street graph: grid of lane intersections, doors connect to their lane */
+function buildPath(from, door){
+  var nodes = [];
+  LANES.forEach(function(x){ LANES.forEach(function(z){ nodes.push([x,z]); }); });
+  function key(p){ return p[0].toFixed(1) + ',' + p[1].toFixed(1); }
+  var adj = {};
+  nodes.forEach(function(n){ adj[key(n)] = []; });
+  nodes.forEach(function(a){ nodes.forEach(function(b){
+    if (a === b) return;
+    var dx = Math.abs(a[0]-b[0]), dz = Math.abs(a[1]-b[1]);
+    var laneStep = Math.min.apply(null, LANES.slice(1).map(function(v,i){ return v - LANES[i]; }));
+    if ((dx < 0.01 && dz > 0.01 && dz < 12) || (dz < 0.01 && dx > 0.01 && dx < 12))
+      adj[key(a)].push(b);
+  }); });
+  function connectDoor(p){
+    var near = nodes.filter(function(n){
+      return Math.abs(n[0]-p[0]) < 0.01 || Math.abs(n[1]-p[1]) < 0.01;
+    }).sort(function(a,b){
+      return (Math.abs(a[0]-p[0])+Math.abs(a[1]-p[1])) - (Math.abs(b[0]-p[0])+Math.abs(b[1]-p[1]));
+    }).slice(0,2);
+    adj[key(p)] = (adj[key(p)] || []).concat(near);
+    near.forEach(function(n){ adj[key(n)].push(p); });
+  }
+  var start = [Math.round(from.x*10)/10, Math.round(from.z*10)/10];
+  // snap start onto nearest lane point if she is mid-street
+  connectDoor(start); connectDoor(door);
+  var prev = {}, dist = {}, queue = [start];
+  dist[key(start)] = 0;
+  while (queue.length){
+    queue.sort(function(a,b){ return (dist[key(a)]||1e9) - (dist[key(b)]||1e9); });
+    var cur = queue.shift();
+    if (key(cur) === key(door)) break;
+    (adj[key(cur)] || []).forEach(function(n){
+      var d = dist[key(cur)] + Math.abs(n[0]-cur[0]) + Math.abs(n[1]-cur[1]);
+      if (dist[key(n)] === undefined || d < dist[key(n)]){
+        dist[key(n)] = d; prev[key(n)] = cur; queue.push(n);
+      }
+    });
+  }
+  if (key(start) === key(door)) return [door];
+  var path = [], cur2 = door, guard = 0;
+  while (cur2 && guard++ < 40){ path.unshift(cur2); if (key(cur2) === key(start)) break; cur2 = prev[key(cur2)]; }
+  return path.filter(function(p,i){
+    if (i === 0) return false;
+    var q = path[i-1];
+    return Math.abs(p[0]-q[0]) + Math.abs(p[1]-q[1]) > 0.05;
+  });
+}
+
+function choosePlace(excludeId){
+  // Her own decision: lowest need pulls hardest, with a dash of bunny whimsy.
+  var scored = PLACES.filter(function(p){ return p.id !== excludeId; }).map(function(p){
+    var pull = (100 - needs[p.need]) * 1.15 + rng() * 34;
+    if (p.id === 'boutique' || p.id === 'home') pull += 7;      // her two happy places
+    return { p:p, pull:pull };
+  }).sort(function(a,b){ return b.pull - a.pull; });
+  return scored[0].p;
+}
+function goTo(place, reason){
+  state.place = place;
+  state.path = buildPath(lola.position, place.door);
+  state.pathI = 0; state.mode = 'walk'; state.changedMind = false;
+  Object.keys(props).forEach(function(k){ props[k].visible = false; });
+  setStatus('Tottering to the ' + place.name.toLowerCase() + '…');
+  think(reason || pick(place.thoughts));
+}
+function decide(){
+  var place = choosePlace(state.place && state.place.id);
+  goTo(place);
+}
+var QUESTIONS = [
+  'Sparkle or satin for New Year, darlings? Still deciding.',
+  'Is a bow a personality? Asking for me.',
+  'Do these ears say fashion designer? Be honest.',
+  'Black lace or pink satin today? My heart says both.'
+];
+function startActivity(){
+  var p = state.place;
+  state.mode = 'activity';
+  state.timer = 7 + rng() * 7;
+  state.targetHeading = p.face;
+  setStatus(p.status);
+  if (props[p.activity]) props[p.activity].visible = true;
+  var lines = {
+    sew:'Sewing. Tiny stitches, huge dreams.',
+    code:'Coding Glossmere. I built this town, you know.',
+    bake:'Cherry cake acquired. Research complete.',
+    sketch:'Sketching outfits. This one has potential.',
+    piano:'Three notes. All of them dramatic.',
+    garden:'Watering the roses. They gossip less than the salon.',
+    read:'One more chapter. For fashion.',
+    rest:'Recharging, but make it glamorous.'
+  };
+  think(lines[p.activity] || 'Busy being Lola.', false);
+}
+/* ---------- camera: follow / whole town, drag orbit, pinch zoom ---------- */
+var cam = { mode:'follow', yaw:0.75, pitch:0.8, dist:20,
+            target:new THREE.Vector3(-2.8,2,-2.8), wholeDist:76 };
+var followBtn = document.getElementById('followBtn');
+var wholeBtn = document.getElementById('wholeBtn');
+function setCamMode(mode){
+  cam.mode = mode;
+  followBtn.classList.toggle('active', mode === 'follow');
+  wholeBtn.classList.toggle('active', mode === 'whole');
+  followBtn.setAttribute('aria-pressed', mode === 'follow');
+  wholeBtn.setAttribute('aria-pressed', mode === 'whole');
+  if (mode === 'whole') think('There she is. My whole tiny empire.', false);
+}
+followBtn.addEventListener('click', function(){ setCamMode('follow'); });
+wholeBtn.addEventListener('click', function(){ setCamMode('whole'); });
+
+var pointers = {}, pinchDist = 0;
+container.addEventListener('pointerdown', function(e){ pointers[e.pointerId] = [e.clientX, e.clientY]; });
+container.addEventListener('pointerup', function(e){ delete pointers[e.pointerId]; pinchDist = 0; });
+container.addEventListener('pointercancel', function(e){ delete pointers[e.pointerId]; pinchDist = 0; });
+container.addEventListener('pointermove', function(e){
+  if (!pointers[e.pointerId]) return;
+  var prev = pointers[e.pointerId];
+  pointers[e.pointerId] = [e.clientX, e.clientY];
+  var ids = Object.keys(pointers);
+  if (ids.length === 2){
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    var d = Math.hypot(a[0]-b[0], a[1]-b[1]);
+    if (pinchDist) cam.dist = clamp(cam.dist * pinchDist / d, 9, 80);
+    pinchDist = d;
+  } else if (ids.length === 1){
+    cam.yaw -= (e.clientX - prev[0]) * 0.005;
+    cam.pitch = clamp(cam.pitch + (e.clientY - prev[1]) * 0.004, 0.18, 1.25);
+  }
+});
+container.addEventListener('wheel', function(e){
+  e.preventDefault();
+  cam.dist = clamp(cam.dist * (e.deltaY > 0 ? 1.09 : 0.92), 9, 80);
+}, { passive:false });
+
+/* ---------- suggestion chips: she may agree, she may not ---------- */
+var chipsEl = document.getElementById('chips');
+PLACES.forEach(function(p){
+  var b = document.createElement('button');
+  b.type = 'button'; b.textContent = p.chip;
+  b.addEventListener('click', function(){
+    if (state.place && state.place.id === p.id && state.mode !== 'idle'){
+      think('Already on it, darling. Great minds.', false); return;
+    }
+    if (rng() < 0.68){
+      goTo(p, 'Ooh, the ' + p.name.toLowerCase() + '? Fine — but it was my idea first.');
+    } else {
+      var mine = choosePlace(p.id);
+      goTo(mine, 'Absolutely not, darling. I have decided: ' + mine.name.toLowerCase() + ' first.');
+    }
+  });
+  chipsEl.appendChild(b);
+});
+var diaryEl = document.getElementById('diary');
+document.getElementById('diaryToggle').addEventListener('click', function(){
+  diaryEl.classList.toggle('closed');
+  this.textContent = diaryEl.classList.contains('closed') ? 'show' : 'hide';
+});
+
+/* ---------- main loop ---------- */
+var clock = new THREE.Clock();
+var elapsed = 0, questionTimer = 26;
+function angleLerp(a,b,t){
+  var d = (b - a) % (Math.PI*2);
+  if (d > Math.PI) d -= Math.PI*2;
+  if (d < -Math.PI) d += Math.PI*2;
+  return a + d * t;
+}
+function animate(){
+  requestAnimationFrame(animate);
+  var dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  // needs drift down; activities top them back up
+  needs.energy = clamp(needs.energy - dt*0.55, 4, 100);
+  needs.inspiration = clamp(needs.inspiration - dt*0.7, 4, 100);
+  needs.hunger = clamp(needs.hunger - dt*0.8, 4, 100);
+  needs.social = clamp(needs.social - dt*0.5, 4, 100);
+
+  if (state.mode === 'walk'){
+    var target = state.path[state.pathI];
+    if (!target){ startActivity(); }
+    else {
+      var dx = target[0] - lola.position.x, dz = target[1] - lola.position.z;
+      var dist = Math.hypot(dx, dz);
+      if (dist < 0.18){ state.pathI++; }
+      else {
+        state.targetHeading = Math.atan2(dx, dz);
+        var step = Math.min(dist, state.speed * dt);
+        lola.position.x += dx / dist * step;
+        lola.position.z += dz / dist * step;
+        state.walkPhase += dt * 9;
+        // occasionally she changes her mind mid-route, because she can
+        if (!state.changedMind && state.pathI >= 1 && rng() < dt * 0.022){
+          state.changedMind = true;
+          var other = choosePlace(state.place.id);
+          think('Wait. Change of plan, darling — ' + other.name.toLowerCase() + ' first.');
+          state.place = other;
+          state.path = buildPath(lola.position, other.door);
+          state.pathI = 0;
+          setStatus('Tottering to the ' + other.name.toLowerCase() + '…');
+        }
+      }
+    }
+  } else if (state.mode === 'activity'){
+    state.timer -= dt;
+    var p = state.place;
+    needs[p.need] = clamp(needs[p.need] + dt * 7, 0, 100);
+    if (p.activity === 'bake') needs.hunger = clamp(needs.hunger + dt*6, 0, 100);
+    if (p.activity === 'rest') needs.energy = clamp(needs.energy + dt*4, 0, 100);
+    if (state.timer <= 0) decide();
+  } else {
+    decide();
+  }
+  updateNeedBars();
+
+  questionTimer -= dt;
+  if (questionTimer <= 0){ questionTimer = 34 + rng()*30; think(pick(QUESTIONS), false); }
+
+  // body animation
+  var walking = state.mode === 'walk';
+  var swing = walking ? Math.sin(state.walkPhase) * 0.75 : Math.sin(elapsed*1.6) * 0.08;
+  L.legL.rotation.x = swing; L.legR.rotation.x = -swing;
+  L.armL.rotation.x = walking ? -swing*0.8 : Math.sin(elapsed*2.2)*0.35 - 0.25;
+  L.armR.rotation.x = walking ? swing*0.8 : Math.cos(elapsed*2.2)*0.35 - 0.25;
+  if (state.mode === 'activity' && state.place && state.place.activity === 'rest'){
+    L.armL.rotation.z = 0.5 + Math.sin(elapsed*5)*0.4;
+    L.armR.rotation.z = -0.5 - Math.cos(elapsed*5)*0.4;
+  } else { L.armL.rotation.z = 0.16; L.armR.rotation.z = -0.16; }
+  lola.position.y = walking ? Math.abs(Math.sin(state.walkPhase)) * 0.16
+                            : Math.sin(elapsed*2) * 0.035;
+  L.head.rotation.z = Math.sin(elapsed*1.4) * 0.05;
+  L.earUp.rotation.x = walking ? Math.sin(state.walkPhase - 0.6) * 0.16 : Math.sin(elapsed*1.8)*0.05;
+  L.earFlop.rotation.x = walking ? Math.sin(state.walkPhase - 1.1) * 0.22 : Math.cos(elapsed*1.6)*0.06;
+  state.heading = angleLerp(state.heading, state.targetHeading, Math.min(1, dt*7));
+  lola.rotation.y = state.heading;
+  L.ring.scale.setScalar(1 + Math.sin(elapsed*3.2) * 0.09);
+  signGlow.intensity = 1.35 + Math.sin(elapsed*2.6) * 0.3;
+  if (window.__discoBall) window.__discoBall.rotation.y += dt * 0.7;
+
+  // camera
+  var wantTarget = cam.mode === 'follow'
+    ? new THREE.Vector3(lola.position.x, 2.1, lola.position.z)
+    : new THREE.Vector3(0, 1.5, 2);
+  cam.target.lerp(wantTarget, Math.min(1, dt*3.2));
+  var wantDist = cam.mode === 'follow' ? cam.dist : Math.max(cam.dist, cam.wholeDist);
+  var cx = cam.target.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * wantDist;
+  var cy = cam.target.y + Math.sin(cam.pitch) * wantDist;
+  var cz = cam.target.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * wantDist;
+  camera.position.set(cx, Math.max(cy, 3), cz);
+  camera.lookAt(cam.target);
+
+  // thought bubble follows her head
+  var v = new THREE.Vector3(lola.position.x, 4.6, lola.position.z).project(camera);
+  var sx = (v.x*0.5 + 0.5) * innerWidth, sy = (-v.y*0.5 + 0.5) * innerHeight;
+  thoughtEl.style.left = clamp(sx, 125, innerWidth-125) + 'px';
+  thoughtEl.style.top = clamp(sy, 150, innerHeight-190) + 'px';
+  thoughtEl.style.display = v.z < 1 ? 'block' : 'none';
+
+  renderer.render(scene, camera);
+  if ((elapsed*2|0) !== (animate._last|0)){
+    animate._last = elapsed*2|0;
+    document.body.dataset.lola = state.mode + '|' + (state.place?state.place.id:'-') + '|' +
+      lola.position.x.toFixed(1) + ',' + lola.position.z.toFixed(1) + '|' + diaryList.children.length;
+  }
+}
+
+addEventListener('resize', function(){
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- go ---------- */
+updateNeedBars();
+think('Morning, Glossmere. I have decided today will be fabulous.');
+if (reducedMotion){
+  setCamMode('whole');
+  cam.yaw = 0.75; cam.pitch = 0.72;
+  camera.position.set(Math.sin(cam.yaw)*Math.cos(cam.pitch)*58, 40, Math.cos(cam.yaw)*Math.cos(cam.pitch)*58);
+  camera.lookAt(0,1.5,2);
+  setStatus('Glossmere City, standing still');
+  thoughtText.textContent = 'Reduced motion is on, so I am posing instead of tottering.';
+  renderer.render(scene, camera);
+  var btn = document.getElementById('wanderAnyway');
+  btn.style.display = 'inline-block';
+  document.getElementById('fallbackTitle').textContent = 'Lola is posing, not tottering';
+  document.getElementById('fallbackText').textContent =
+    'Your device asks for reduced motion, so Glossmere 3D is standing still. You can let her wander anyway, or visit the calmer 2D town.';
+  document.getElementById('fallback').style.display = 'grid';
+  btn.addEventListener('click', function(){
+    document.getElementById('fallback').style.display = 'none';
+    setCamMode('follow'); animate();
+  });
+} else {
+  if (new URLSearchParams(location.search).get('view') === 'whole') setCamMode('whole');
+  decide();
+  animate();
+}
+};
+</script>
+</body>
+</html>
