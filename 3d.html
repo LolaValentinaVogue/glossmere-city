@@ -96,7 +96,7 @@
     <a href="index.html" style="text-decoration:none"><button type="button">2D town</button></a>
   </div>
   <div class="chips" id="chips" aria-label="Suggest a place to Lola"></div>
-  <p class="hint">Drag to look around · pinch to zoom · tap 🛍️ Charm Market for a charm hunt (she may say no)</p>
+  <p class="hint">Drag to look around · pinch to zoom · tap her glowing boutique sign ✦ she coded it!</p>
 </div>
 
 <div id="fallback"><div class="card">
@@ -176,7 +176,7 @@ moonLight.shadow.mapSize.set(1024, 1024);
 moonLight.shadow.camera.left = -42; moonLight.shadow.camera.right = 42;
 moonLight.shadow.camera.top = 42; moonLight.shadow.camera.bottom = -42;
 scene.add(moonLight);
-var signGlow = new THREE.PointLight(0xff4f9a, 1.5, 26); signGlow.position.set(-2, 7, -8); scene.add(signGlow);
+var signGlow = new THREE.PointLight(0xff4f9a, 1.9, 34); signGlow.position.set(-1.5, 9.5, -6.5); scene.add(signGlow);
 var cafeGlow = new THREE.PointLight(0xffb36b, 0.9, 20); cafeGlow.position.set(-2, 5, 8); scene.add(cafeGlow);
 
 /* ---------- helpers ---------- */
@@ -200,7 +200,7 @@ function labelSprite(text){
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 66);
   });
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true, depthWrite:false }));
-  sp.scale.set(5.6, 1.4, 1); return sp;
+  sp.scale.set(4.4, 1.1, 1); return sp;
 }
 
 /* ---------- ground, streets, canal, park ---------- */
@@ -304,24 +304,104 @@ function building(o){
   return g;
 }
 
-// Boutique with the glowing sign (front faces +x, toward the crossroads)
-var signMat = null;
+// Boutique with the glowing sign. The old one was too easy to miss on a phone
+// (small, flat to the east wall, steep camera), so the sign is now BIG, raised
+// clear above the roof, angled toward the crossroads/default camera, readable
+// from both sides (two planes back-to-back, never mirrored), and tappable.
+var signMat = null, boutiqueSignMeshes = [], signGroup = null;
+var signSparkleBursts = [], signPulse = 0;
+var SIGN_POS = new THREE.Vector3(-3.6, 9.2, -8);
+function burstSignSparkles(){
+  var count = 130, pos = new Float32Array(count*3), col = new Float32Array(count*3), vel = [];
+  var palette = [[1,0.18,0.58],[1,0.62,0.8],[1,0.97,0.98],[1,0.85,0.45]];
+  for (var i=0;i<count;i++){
+    // start spread across the sign face, then drift outward/up like sequins
+    pos[i*3]   = SIGN_POS.x + (Math.random()-0.5)*3.4;
+    pos[i*3+1] = SIGN_POS.y + (Math.random()-0.5)*3.6;
+    pos[i*3+2] = SIGN_POS.z + (Math.random()-0.5)*8.5;
+    var c = palette[i % palette.length];
+    col[i*3]=c[0]; col[i*3+1]=c[1]; col[i*3+2]=c[2];
+    vel.push([(Math.random()-0.2)*2.4, 1.2+Math.random()*2.6, (Math.random()-0.5)*2.4]);
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col,3));
+  var pts = new THREE.Points(geo, new THREE.PointsMaterial({
+    size:0.42, vertexColors:true, transparent:true, opacity:1, depthWrite:false }));
+  scene.add(pts);
+  signSparkleBursts.push({ pts:pts, vel:vel, life:0 });
+  signPulse = 1;
+}
+function updateSignSparkles(dt){
+  if (signPulse > 0){
+    signPulse = Math.max(0, signPulse - dt*1.6);
+    if (signGroup) signGroup.scale.setScalar(1 + Math.sin(signPulse*Math.PI)*0.07);
+  }
+  for (var b=signSparkleBursts.length-1;b>=0;b--){
+    var burst = signSparkleBursts[b]; burst.life += dt;
+    var arr = burst.pts.geometry.attributes.position.array;
+    for (var i=0;i<burst.vel.length;i++){
+      burst.vel[i][1] -= 2.1*dt;
+      arr[i*3]   += burst.vel[i][0]*dt;
+      arr[i*3+1] += burst.vel[i][1]*dt;
+      arr[i*3+2] += burst.vel[i][2]*dt;
+    }
+    burst.pts.geometry.attributes.position.needsUpdate = true;
+    burst.pts.material.opacity = Math.max(0, 1 - burst.life/1.5);
+    if (burst.life > 1.5){
+      scene.remove(burst.pts);
+      burst.pts.geometry.dispose(); burst.pts.material.dispose();
+      signSparkleBursts.splice(b,1);
+    }
+  }
+}
 var boutique = building({x:-8,z:-8,rot:Math.PI/2,w:9,d:7.5,h:6.5,color:0xff8fbf,roof:0x1c0f2e,label:'BOUTIQUE'});
 (function(){
-  var signTex = canvasTexture(1024,384,function(g){
-    g.fillStyle = '#180a24'; g.fillRect(0,0,1024,384);
-    g.strokeStyle = '#e8e8f2'; g.lineWidth = 10; g.strokeRect(18,18,988,348);
-    g.textAlign='center'; g.shadowColor='#ff2e93'; g.shadowBlur=46;
-    g.fillStyle='#ffe3f1'; g.font='900 150px "Trebuchet MS", sans-serif';
-    g.fillText('LOLA ✦',512,168);
-    g.font='800 84px "Trebuchet MS", sans-serif'; g.fillStyle='#ff9ecb';
-    g.fillText('VALENTINA VOGUE',512,292);
+  var signTex = canvasTexture(1400,470,function(g){
+    g.fillStyle = '#180a24'; g.fillRect(0,0,1400,470);
+    g.strokeStyle = '#ff7eb9'; g.lineWidth = 14;
+    g.shadowColor='#ff2e93'; g.shadowBlur=34;
+    g.strokeRect(24,24,1352,422);
+    g.textAlign='center'; g.shadowColor='#ff2e93'; g.shadowBlur=52;
+    g.fillStyle='#ffffff'; g.font='900 205px "Trebuchet MS", sans-serif';
+    g.fillText('LOLA ✦',700,212);
+    g.font='900 108px "Trebuchet MS", sans-serif'; g.fillStyle='#ff9ecb';
+    g.fillText('VALENTINA VOGUE',700,372);
+    // little silver crosses in the corners, because subtlety is cancelled
+    g.shadowBlur=18; g.fillStyle='#e8e8f2';
+    [[86,86],[1314,86],[86,384],[1314,384]].forEach(function(p){
+      g.fillRect(p[0]-7,p[1]-30,14,60); g.fillRect(p[0]-22,p[1]-8,44,14);
+    });
   });
-  signMat = new THREE.MeshBasicMaterial({ map:signTex });
-  var sign = new THREE.Mesh(new THREE.PlaneGeometry(8.6,3.2), signMat);
-  sign.rotation.y = Math.PI/2; sign.position.set(-3.4,8.6,-8); scene.add(sign);
-  var back = box(0.3,3.5,9,0x180a24,-3.65,8.6,-8); back.castShadow=false;
-  [-11,-5].forEach(function(z){ box(0.22,2.4,0.22,0x24102e,-3.6,6.2,z); });
+  signMat = new THREE.MeshBasicMaterial({ map:signTex, side:THREE.DoubleSide });
+  signGroup = new THREE.Group();
+  signGroup.position.copy(SIGN_POS);
+  // Face the crossroads and the default (south-east) camera, not just due east.
+  signGroup.rotation.y = 0.92;
+  signGroup.rotation.x = -0.1;            // slight tilt up toward a high phone camera
+  scene.add(signGroup);
+  // dark backing board + pink halo so it pops against sky, day and night
+  var halo = new THREE.Mesh(new THREE.PlaneGeometry(10.2,3.9),
+    new THREE.MeshBasicMaterial({ color:0xff2e93, transparent:true, opacity:0.34,
+      side:THREE.DoubleSide, depthWrite:false }));
+  halo.position.z = -0.16; signGroup.add(halo);
+  var back = new THREE.Mesh(new THREE.BoxGeometry(9.4,3.3,0.28), mat(0x180a24));
+  back.castShadow = false; signGroup.add(back);
+  // two readable faces back-to-back (DoubleSide alone would mirror the words)
+  var faceGeo = new THREE.PlaneGeometry(9.1,3.05);
+  var faceFront = new THREE.Mesh(faceGeo, signMat); faceFront.position.z = 0.16; signGroup.add(faceFront);
+  var faceBack = new THREE.Mesh(faceGeo, signMat);
+  faceBack.rotation.y = Math.PI; faceBack.position.z = -0.16; signGroup.add(faceBack);
+  // generous invisible tap target for thumbs
+  var hit = new THREE.Mesh(new THREE.PlaneGeometry(11.4,4.8),
+    new THREE.MeshBasicMaterial({ transparent:true, opacity:0, depthWrite:false, side:THREE.DoubleSide }));
+  signGroup.add(hit);
+  boutiqueSignMeshes = [hit, faceFront, faceBack, back];
+  // posts down to the boutique roof
+  [-4.4,4.4].forEach(function(x){
+    var post = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,3.4,8), mat(0x24102e));
+    post.position.set(x,-3.6,0); signGroup.add(post);
+  });
   var awnTex = canvasTexture(256,64,function(g){
     for (var i=0;i<8;i++){ g.fillStyle = i%2?'#fff7fa':'#ff4f9a'; g.fillRect(i*32,0,32,64); }
   });
@@ -497,8 +577,42 @@ window.__launchFirework = launchFirework;
       spool.position.set(-19.2,1.43,z-0.95+j*0.62); spool.castShadow=true; scene.add(spool);
     }
   });
-  var marketGlow = new THREE.PointLight(0xff9ecb, 0.9, 20);
-  marketGlow.position.set(-17,4.5,-8); scene.add(marketGlow);
+  // Floating CHARM MARKET sign over the stalls, readable from the street
+  // (the building label behind was too far away to read in follow view).
+  var marketTex = canvasTexture(900,560,function(g){
+    g.fillStyle='#180a24'; g.fillRect(0,0,900,560);
+    g.strokeStyle='#ff7eb9'; g.lineWidth=12; g.shadowColor='#ff2e93'; g.shadowBlur=30;
+    g.strokeRect(22,22,856,516);
+    g.textAlign='center'; g.shadowBlur=44; g.fillStyle='#ffffff';
+    g.font='900 168px "Trebuchet MS", sans-serif';
+    g.fillText('CHARM',450,222);
+    g.fillStyle='#ff9ecb';
+    g.fillText('MARKET',450,408);
+    g.font='900 72px "Trebuchet MS", sans-serif'; g.fillStyle='#ffffff';
+    g.fillText('✦ 🛍️ ✦',450,505);
+  });
+  var marketSignMat = new THREE.MeshBasicMaterial({ map:marketTex, side:THREE.DoubleSide });
+  var marketSign = new THREE.Group();
+  marketSign.position.set(-17.9,6.3,-8);
+  marketSign.rotation.y = 0.92;              // face street + default camera
+  marketSign.rotation.x = -0.08;
+  scene.add(marketSign);
+  var mHalo = new THREE.Mesh(new THREE.PlaneGeometry(6.4,4.0),
+    new THREE.MeshBasicMaterial({ color:0xff2e93, transparent:true, opacity:0.32,
+      side:THREE.DoubleSide, depthWrite:false }));
+  mHalo.position.z = -0.14; marketSign.add(mHalo);
+  var mBack = new THREE.Mesh(new THREE.BoxGeometry(5.9,3.65,0.24), mat(0x180a24));
+  mBack.castShadow = false; marketSign.add(mBack);
+  var mFaceGeo = new THREE.PlaneGeometry(5.65,3.5);
+  var mFront = new THREE.Mesh(mFaceGeo, marketSignMat); mFront.position.z = 0.14; marketSign.add(mFront);
+  var mBackFace = new THREE.Mesh(mFaceGeo, marketSignMat);
+  mBackFace.rotation.y = Math.PI; mBackFace.position.z = -0.14; marketSign.add(mBackFace);
+  [-3.6,3.6].forEach(function(x){
+    var post = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,3.2,8), mat(0x24102e));
+    post.position.set(x,-2.7,0); marketSign.add(post);
+  });
+  var marketGlow = new THREE.PointLight(0xff9ecb, 1.2, 24);
+  marketGlow.position.set(-16.5,5.5,-8); scene.add(marketGlow);
 })();
 
 /* ---------- Lola, built from primitives ---------- */
@@ -673,8 +787,8 @@ function applyTheme(t){
   lerpColor(canalMat.emissive, 0x9fe8ff, 0x0a2c44, t);
   canalMat.emissiveIntensity = lerpN(0.12, 1, t);
   // boutique sign + glows shine harder after dark
-  if (signMat) lerpColor(signMat.color, 0xc9c9c9, 0xffffff, t);
-  signGlowBase = lerpN(0.3, 1.5, t);
+  if (signMat) lerpColor(signMat.color, 0xffffff, 0xffffff, t);  // sign stays bright day + night
+  signGlowBase = lerpN(1.0, 1.9, t);
   signGlow.intensity = signGlowBase;
   cafeGlow.intensity = lerpN(0.12, 0.9, t);
   if (discoRingMat) discoRingMat.emissiveIntensity = lerpN(0.2, 0.9, t);
@@ -722,7 +836,7 @@ var PLACES = [
     thoughts:['Disco tower. A bunny must sparkle in public sometimes.','Energy low, sparkle lower. Disco fixes both.','Tiny dance break. Non-negotiable.'] },
   { id:'sparkle', name:'Sparkle Hall', chip:'✨ Sparkle Hall', door:[13.2,-24], face:Math.PI/2, activity:'rest', need:'social', status:'Dancing at Sparkle Hall',
     thoughts:['Sparkle Hall is OPEN, darlings. I built a party hall. Obviously.','Countdown clock, giant bow, fireworks. To Sparkle Hall!','New building energy. Sparkle Hall, where the bow is load-bearing.'] },
-  { id:'charm', name:'Charm Market', chip:'🛍️ Charm Market', door:[-13.2,-8], face:-Math.PI/2, activity:'sketch', need:'inspiration', status:'Hunting charms at the market',
+  { id:'charm', name:'Charm Market', chip:'🛍️ Charm Market', door:[-13.2,-2.8], face:-Math.PI/2, activity:'sketch', need:'inspiration', status:'Hunting charms at the market',
     thoughts:['Charm Market is OPEN, darlings. I built stalls. Obviously.','Silver crosses and pink hearts. Charm Market, immediately.','New market energy. I need a charm for the bow dress.'] }
 ];
 var placeById = {}; PLACES.forEach(function(p){ placeById[p.id] = p; });
@@ -822,6 +936,10 @@ function goTo(place, reason){
   state.pathI = 0; state.mode = 'walk'; state.changedMind = false;
   Object.keys(props).forEach(function(k){ props[k].visible = false; });
   setStatus('Tottering to the ' + place.name.toLowerCase() + '…');
+  if (typeof cam !== 'undefined' && cam.mode === 'follow'){
+    if (place.id === 'charm'){ cam.yawGoal = 0.45; cam.pitchGoal = 0.72; cam.distGoal = 32; cam.autoFramed = true; }
+    else if (cam.autoFramed){ cam.yawGoal = 0.75; cam.pitchGoal = 0.5; cam.distGoal = 27; cam.autoFramed = false; }
+  }
   think(reason || pick(place.thoughts));
 }
 function decide(){
@@ -857,12 +975,15 @@ function startActivity(){
   } else if (p.id === 'charm'){
     think('Charm Market! Crosses, hearts, ribbons — I built this.', false);
     launchFirework(-19,10,-8);
+    // Swing the follow camera round to the street (east) side, otherwise the
+    // boutique roof hides Lola, the stalls and the sign on arrival.
+    if (typeof cam !== 'undefined' && cam.mode === 'follow') cam.yawGoal = 0.45; cam.pitchGoal = 0.72; cam.distGoal = 32; cam.autoFramed = true;
   } else {
     think(lines[p.activity] || 'Busy being Lola.', false);
   }
 }
 /* ---------- camera: follow / whole town, drag orbit, pinch zoom ---------- */
-var cam = { mode:'follow', yaw:0.75, pitch:0.8, dist:20,
+var cam = { mode:'follow', yaw:0.75, pitch:0.5, dist:27, yawGoal:null, pitchGoal:null, distGoal:null, autoFramed:false,
             target:new THREE.Vector3(-2.8,2,-2.8), wholeDist:76 };
 var followBtn = document.getElementById('followBtn');
 var wholeBtn = document.getElementById('wholeBtn');
@@ -892,6 +1013,7 @@ container.addEventListener('pointermove', function(e){
     if (pinchDist) cam.dist = clamp(cam.dist * pinchDist / d, 9, 80);
     pinchDist = d;
   } else if (ids.length === 1){
+    cam.yawGoal = null; cam.pitchGoal = null; cam.distGoal = null; cam.autoFramed = false;  // user is steering
     cam.yaw -= (e.clientX - prev[0]) * 0.005;
     cam.pitch = clamp(cam.pitch + (e.clientY - prev[1]) * 0.004, 0.18, 1.25);
   }
@@ -900,6 +1022,35 @@ container.addEventListener('wheel', function(e){
   e.preventDefault();
   cam.dist = clamp(cam.dist * (e.deltaY > 0 ? 1.09 : 0.92), 9, 80);
 }, { passive:false });
+
+/* ---------- tap the boutique sign: Lola's first coded trick, now in 3D ----------
+   Only a real tap counts (minimal movement, quick), so drag-orbit and pinch
+   are untouched. Lines cycle from the 2D town's neonSign. */
+var signTapLines = [
+  'I coded that! Tap it again, darling ✦',
+  'See? JavaScript. I am basically a genius now.',
+  'Sparkles on demand. This is my whole personality.',
+  "Careful, you'll wear the sequins out. Again!"
+];
+var signTapCount = 0, tapStart = null;
+container.addEventListener('pointerdown', function(e){
+  tapStart = { x:e.clientX, y:e.clientY, t:Date.now(), id:e.pointerId };
+});
+container.addEventListener('pointerup', function(e){
+  if (!tapStart || tapStart.id !== e.pointerId) return;
+  var moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+  var quick = Date.now() - tapStart.t < 600;
+  tapStart = null;
+  if (moved > 10 || !quick) return;                    // that was a drag, not a tap
+  var ndc = new THREE.Vector2((e.clientX/innerWidth)*2 - 1, -(e.clientY/innerHeight)*2 + 1);
+  var ray = new THREE.Raycaster();
+  ray.setFromCamera(ndc, camera);
+  if (ray.intersectObjects(boutiqueSignMeshes, false).length){
+    burstSignSparkles();
+    think(signTapLines[signTapCount % signTapLines.length], false);
+    signTapCount++;
+  }
+});
 
 /* ---------- suggestion chips: she may agree, she may not ---------- */
 var chipsEl = document.getElementById('chips');
@@ -1018,10 +1169,24 @@ function animate(){
     fireworkTimer = 7 + rng()*6;
   }
   updateFireworks(dt);
+  updateSignSparkles(dt);
 
   // camera
+  if (cam.yawGoal !== null && cam.mode === 'follow'){
+    cam.yaw = angleLerp(cam.yaw, cam.yawGoal, Math.min(1, dt*1.8));
+    if (Math.abs(((cam.yawGoal - cam.yaw + Math.PI*3) % (Math.PI*2)) - Math.PI) < 0.02) cam.yawGoal = null;
+  }
+  if (cam.pitchGoal !== null && cam.mode === 'follow'){
+    cam.pitch += (cam.pitchGoal - cam.pitch) * Math.min(1, dt*1.8);
+    if (Math.abs(cam.pitchGoal - cam.pitch) < 0.01) cam.pitchGoal = null;
+  }
+  if (cam.distGoal !== null && cam.mode === 'follow'){
+    cam.dist += (cam.distGoal - cam.dist) * Math.min(1, dt*1.8);
+    if (Math.abs(cam.distGoal - cam.dist) < 0.05) cam.distGoal = null;
+  }
+  var charmOffset = (state.place && state.place.id === 'charm') ? -2.8 : 0;
   var wantTarget = cam.mode === 'follow'
-    ? new THREE.Vector3(lola.position.x, 2.1, lola.position.z)
+    ? new THREE.Vector3(lola.position.x + charmOffset, 2.1, lola.position.z)
     : new THREE.Vector3(0, 1.5, 2);
   cam.target.lerp(wantTarget, Math.min(1, dt*3.2));
   var wantDist = cam.mode === 'follow' ? cam.dist : Math.max(cam.dist, cam.wholeDist);
