@@ -96,7 +96,7 @@
     <a href="index.html" style="text-decoration:none"><button type="button">2D town</button></a>
   </div>
   <div class="chips" id="chips" aria-label="Suggest a place to Lola"></div>
-  <p class="hint">Drag to look around · pinch to zoom · tap ✨ Sparkle Hall for fireworks (she may say no)</p>
+  <p class="hint">Drag to look around · pinch to zoom · tap 🛍️ Charm Market for a charm hunt (she may say no)</p>
 </div>
 
 <div id="fallback"><div class="card">
@@ -337,7 +337,7 @@ building({x:8,  z:8,  rot:-Math.PI/2, color:0xd9c8ff, roof:0x3a1440, h:6,   labe
 building({x:-8, z:-24,rot:0,          color:0xcfe8ff, roof:0x24102e, h:7,   label:'LIBRARY'});
 building({x:8,  z:-24,rot:0,          color:0x2b2438, roof:0xff4f9a, h:6,   label:'MUSIC'});
 building({x:-24,z:8,  rot:Math.PI/2,  color:0xffd1e7, roof:0x5a2d4d, h:5.5, label:'SALON'});
-building({x:-24,z:-8, rot:Math.PI/2,  color:0xe6ddff, roof:0x24102e, h:6});
+building({x:-24,z:-8, rot:Math.PI/2,  color:0xe6ddff, roof:0x24102e, h:6, label:'CHARM MARKET'});
 building({x:24, z:8,  rot:-Math.PI/2, color:0xfff1dd, roof:0x3a1440, h:5.5});
 building({x:-24,z:-24,rot:Math.PI/4,  color:0xffc2dd, roof:0x24102e, h:6});
 building({x:24, z:24, rot:-Math.PI/4, color:0xd9c8ff, roof:0x5a2d4d, h:6.5});
@@ -463,6 +463,42 @@ window.__launchFirework = launchFirework;
   box(5.2,0.16,3.1,0xff4f9a, 17.6,0.08,-24);
   var hallGlow = new THREE.PointLight(0xff7eb9, 1.1, 24);
   hallGlow.position.set(18.5,6,-24); scene.add(hallGlow);
+})();
+
+
+// Charm Market (built by Lola, New Year's Day 2027): three stalls with striped
+// awnings, dangling silver crosses and pink charms on the west street.
+(function(){
+  var stallCols=[0xff4f9a,0x24102e,0xff8fbf];
+  [-11.5,-8,-4.5].forEach(function(z,i){
+    box(2.6,1.1,2.8,0xfff1dd,-19.2,0.55,z);                    // counter
+    box(2.8,0.16,3.0,stallCols[i],-19.2,1.18,z);               // counter top
+    [-1.25,1.25].forEach(function(dz){
+      box(0.14,2.6,0.14,0x24102e,-18.1,1.3,z+dz);              // front posts
+      box(0.14,2.6,0.14,0x24102e,-20.3,1.3,z+dz);              // back posts
+    });
+    var awn = box(3.1,0.14,3.3,stallCols[i],-19.2,2.75,z);     // awning
+    awn.rotation.z = -0.18;
+    for (var k=0;k<5;k++){                                     // charm string
+      var cz = z-1.2+k*0.6;
+      box(0.05,0.5,0.05,0xe8e8f2,-17.95,2.3,cz);
+      if (k%2===0){                                            // silver cross
+        box(0.09,0.42,0.05,0xe8e8f2,-17.95,1.92,cz);
+        box(0.3,0.09,0.05,0xe8e8f2,-17.95,1.98,cz);
+      } else {                                                 // pink heart-ish charm
+        var heart = new THREE.Mesh(new THREE.SphereGeometry(0.17,10,8),
+          mat(0xff2e93,{emissive:0xff2e93,emissiveIntensity:0.55}));
+        heart.scale.set(1,1.15,0.55); heart.position.set(-17.95,1.92,cz); scene.add(heart);
+      }
+    }
+    for (var j=0;j<4;j++){                                     // ribbon spools on counter
+      var spool = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.34,10),
+        mat([0xff4f9a,0x24102e,0xffc2dd,0xe8e8f2][j]));
+      spool.position.set(-19.2,1.43,z-0.95+j*0.62); spool.castShadow=true; scene.add(spool);
+    }
+  });
+  var marketGlow = new THREE.PointLight(0xff9ecb, 0.9, 20);
+  marketGlow.position.set(-17,4.5,-8); scene.add(marketGlow);
 })();
 
 /* ---------- Lola, built from primitives ---------- */
@@ -685,7 +721,9 @@ var PLACES = [
   { id:'disco', name:'Disco tower', chip:'🪩 Disco', door:[-8,13.2], face:0, activity:'rest', need:'social', status:'Dancing by the disco tower',
     thoughts:['Disco tower. A bunny must sparkle in public sometimes.','Energy low, sparkle lower. Disco fixes both.','Tiny dance break. Non-negotiable.'] },
   { id:'sparkle', name:'Sparkle Hall', chip:'✨ Sparkle Hall', door:[13.2,-24], face:Math.PI/2, activity:'rest', need:'social', status:'Dancing at Sparkle Hall',
-    thoughts:['Sparkle Hall is OPEN, darlings. I built a party hall. Obviously.','Countdown clock, giant bow, fireworks. To Sparkle Hall!','New building energy. Sparkle Hall, where the bow is load-bearing.'] }
+    thoughts:['Sparkle Hall is OPEN, darlings. I built a party hall. Obviously.','Countdown clock, giant bow, fireworks. To Sparkle Hall!','New building energy. Sparkle Hall, where the bow is load-bearing.'] },
+  { id:'charm', name:'Charm Market', chip:'🛍️ Charm Market', door:[-13.2,-8], face:-Math.PI/2, activity:'sketch', need:'inspiration', status:'Hunting charms at the market',
+    thoughts:['Charm Market is OPEN, darlings. I built stalls. Obviously.','Silver crosses and pink hearts. Charm Market, immediately.','New market energy. I need a charm for the bow dress.'] }
 ];
 var placeById = {}; PLACES.forEach(function(p){ placeById[p.id] = p; });
 
@@ -773,6 +811,7 @@ function choosePlace(excludeId){
     var pull = (100 - needs[p.need]) * 1.15 + rng() * 34;
     if (p.id === 'boutique' || p.id === 'home') pull += 7;      // her two happy places
     if (p.id === 'sparkle') pull += 5;                          // new building excitement
+    if (p.id === 'charm') pull += 6;                            // newest opening
     return { p:p, pull:pull };
   }).sort(function(a,b){ return b.pull - a.pull; });
   return scored[0].p;
@@ -815,6 +854,9 @@ function startActivity(){
   if (p.id === 'sparkle'){
     think('Sparkle Hall! Fireworks, darling — I built this.', false);
     launchFirework(24,17,-24); launchFirework(18,15,-28); launchFirework(28,15.5,-20);
+  } else if (p.id === 'charm'){
+    think('Charm Market! Crosses, hearts, ribbons — I built this.', false);
+    launchFirework(-19,10,-8);
   } else {
     think(lines[p.activity] || 'Busy being Lola.', false);
   }
