@@ -656,24 +656,40 @@ var L = {};   // moving parts
   hair.scale.set(1.02,1.08,1.02); hair.position.set(0,0.14,-0.13); hair.castShadow = true; head.add(hair);
   var hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.55,14,12), mat(dark));
   hairBack.scale.set(1.05,1.9,0.62); hairBack.position.set(0,-0.75,-0.42); hairBack.castShadow = true; head.add(hairBack);
-  var streak = new THREE.Mesh(new THREE.SphereGeometry(0.3,10,8), mat(0xff2e93));
-  streak.scale.set(0.42,1.7,0.3); streak.position.set(0.42,-0.35,-0.18); streak.rotation.z = 0.18; head.add(streak);
+  // pink streaks both sides, in front of the dark hair so they read on a phone
+  [-1,1].forEach(function(s){
+    var streak = new THREE.Mesh(new THREE.SphereGeometry(0.3,10,8), mat(0xff2e93));
+    streak.scale.set(0.4,1.9,0.36); streak.position.set(s*0.64,-0.46,0.16);
+    streak.rotation.z = s*-0.14; head.add(streak);
+    // long side lock for hair volume either side of her face
+    var lock = new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10), mat(dark));
+    lock.scale.set(0.72,2.1,0.72); lock.position.set(s*0.58,-0.62,-0.22);
+    lock.rotation.z = s*0.1; lock.castShadow = true; head.add(lock);
+  });
   var fringe = new THREE.Mesh(new THREE.SphereGeometry(0.5,14,10), mat(dark));
   fringe.scale.set(1.05,0.55,0.7); fringe.position.set(0,0.42,0.3); head.add(fringe);
+  // bow sits at the base of the upright ear, like her canonical look,
+  // clear of both ears so it never hides one
   [-1,1].forEach(function(s){
-    var bowWing = new THREE.Mesh(new THREE.ConeGeometry(0.2,0.42,10), mat(pink));
-    bowWing.rotation.z = s*Math.PI/2.3; bowWing.position.set(s*0.26,0.78,0.18); head.add(bowWing);
+    var bowWing = new THREE.Mesh(new THREE.ConeGeometry(0.17,0.36,10), mat(pink));
+    bowWing.rotation.z = s*Math.PI/2.3; bowWing.position.set(-0.34+s*0.2,0.72,0.34); head.add(bowWing);
   });
-  var bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8), mat(0xff2e93));
-  bowKnot.position.set(0,0.78,0.2); head.add(bowKnot);
-  // ears: one up, one flopped
+  var bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8), mat(0xff2e93));
+  bowKnot.position.set(-0.34,0.72,0.38); head.add(bowKnot);
+  // ears: BOTH clearly visible — one up, one flopped down beside her hair.
+  // Self-audit fix (2 Jan): the flopped ear used rotation.z=+1.95, which
+  // swung it across her head and buried it inside the hair cap, so she
+  // looked one-eared. A flop must rotate AWAY from the head (negative z
+  // on her right side) so the ear hangs outside the hair silhouette.
   function ear(side, flop){
-    var pivot = new THREE.Group(); pivot.position.set(side*0.3,0.52,-0.05); head.add(pivot);
-    var outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.17,0.72,4,10), mat(cream));
-    outer.position.y = 0.55; outer.castShadow = true; pivot.add(outer);
-    var inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.5,4,8), mat(0xff9ecb));
-    inner.position.set(0,0.55,0.11); pivot.add(inner);
-    pivot.rotation.z = flop ? side*1.95 : side*-0.16;
+    var pivot = new THREE.Group();
+    pivot.position.set(side*0.4,0.56,flop?0.22:-0.02); head.add(pivot);
+    var outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.2,0.86,4,12), mat(cream));
+    outer.position.y = 0.62; outer.castShadow = true; pivot.add(outer);
+    var inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.11,0.62,4,8), mat(0xff9ecb));
+    inner.position.set(0,0.62,0.14); pivot.add(inner);
+    // upright: slight outward tilt. flopped: hang down-and-out beside hair.
+    pivot.rotation.z = flop ? side*-2.42 : side*-0.18;
     return pivot;
   }
   L.earUp = ear(-1,false); L.earFlop = ear(1,true);
