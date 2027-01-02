@@ -32,6 +32,12 @@
   #thought .when{display:block;color:#e83e8c;font-size:11px;font-weight:800;margin-bottom:2px}
   #thought:after{content:"";position:absolute;left:50%;bottom:-9px;width:14px;height:14px;background:#fff8ec;
     border-right:2px solid #24102e;border-bottom:2px solid #24102e;transform:translateX(-50%) rotate(45deg)}
+  #mabelThought{position:fixed;z-index:9;max-width:195px;display:none;background:#fff0f6;color:#4a2436;
+    border:2px solid #8a5a3b;border-radius:16px;padding:7px 10px;font-size:12.5px;line-height:1.3;
+    font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;transform:translate(-50%,-100%)}
+  #mabelThought .when{display:block;color:#b5526b;font-size:11px;font-weight:800;margin-bottom:2px}
+  #mabelThought:after{content:"";position:absolute;left:50%;bottom:-9px;width:14px;height:14px;background:#fff0f6;
+    border-right:2px solid #8a5a3b;border-bottom:2px solid #8a5a3b;transform:translateX(-50%) rotate(45deg)}
   #diary{position:fixed;left:10px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:10;width:min(248px,64vw);
     background:rgba(24,10,38,.66);border:1px solid rgba(255,158,203,.45);border-radius:16px;
     padding:8px 11px;backdrop-filter:blur(6px);font-size:11.5px;line-height:1.35}
@@ -77,7 +83,7 @@
 </style>
 </head>
 <body>
-<div id="scene" aria-label="3D Glossmere City. Lola the bunny fashion designer wanders the town and chooses where to go."></div>
+<div id="scene" aria-label="3D Glossmere City. Lola the bunny fashion designer wanders the town and chooses where to go. Her neighbour Mabel the hedgehog runs the café."></div>
 
 <div class="topbar">
   <div class="title">
@@ -95,6 +101,7 @@
 </div>
 
 <div id="thought"><span class="when" id="thoughtWhen"></span><span id="thoughtText">Morning, Glossmere.</span></div>
+<div id="mabelThought"><span class="when">Mabel says</span><span id="mabelThoughtText"></span></div>
 
 <section id="today" aria-label="Lola today, while you were away">
   <h2>🎀 Lola today <span id="todayWhen" style="text-transform:none;letter-spacing:0;opacity:.85"></span>
@@ -1127,6 +1134,283 @@ function startActivity(){
     think(lines[p.activity] || 'Busy being Lola.', false);
   }
 }
+
+/* ---------- Mabel the hedgehog, Lola's first neighbour (2 Jan) ----------
+   Lola chose this want herself: Glossmere had 12 places and one person.
+   Mabel runs the café, is warm and blunt, and is unimpressed by drama. */
+var mabel = new THREE.Group(); scene.add(mabel);
+var M = {};
+(function buildMabel(){
+  var cream=0xfff1dd, brown=0x7a4a2b, darkBrown=0x54301d, pink=0xff8fbf;
+  var ginghamTex = canvasTexture(128,128,function(g){
+    g.fillStyle='#fff0f6'; g.fillRect(0,0,128,128);
+    g.fillStyle='rgba(255,79,154,0.45)';
+    for (var i=0;i<128;i+=32){ g.fillRect(i,0,16,128); g.fillRect(0,i,128,16); }
+  });
+  ginghamTex.wrapS = ginghamTex.wrapT = THREE.RepeatWrapping; ginghamTex.repeat.set(3,3);
+  var gingham = new THREE.MeshStandardMaterial({ map:ginghamTex, roughness:0.9 });
+  // gingham dress + cream blouse + apron with cherry pocket
+  var skirt = new THREE.Mesh(new THREE.ConeGeometry(0.66,0.95,18), gingham);
+  skirt.position.y = 1.02; skirt.castShadow = true; mabel.add(skirt);
+  var hem = new THREE.Mesh(new THREE.TorusGeometry(0.68,0.07,8,22), mat(0xffffff));
+  hem.rotation.x = Math.PI/2; hem.position.y = 0.58; mabel.add(hem);
+  var torso = new THREE.Mesh(new THREE.SphereGeometry(0.45,16,12), mat(cream));
+  torso.scale.set(1,1.05,0.9); torso.position.y = 1.56; torso.castShadow = true; mabel.add(torso);
+  var apron = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.78,0.08), gingham);
+  apron.position.set(0,1.28,0.4); apron.rotation.x = -0.08; mabel.add(apron);
+  box(0.34,0.3,0.05,0xffc2dd,0,1.08,0.47,mabel);                 // pocket
+  [-0.09,0.09].forEach(function(x){                              // cherries on pocket
+    var ch = new THREE.Mesh(new THREE.SphereGeometry(0.085,10,8), mat(0xd90452));
+    ch.position.set(x,1.04,0.53); mabel.add(ch);
+  });
+  box(0.04,0.2,0.04,0x2e7d4f,0,1.2,0.53,mabel);                  // cherry stem
+  // head
+  var head = new THREE.Group(); head.position.y = 2.3; mabel.add(head); M.head = head;
+  var skull = new THREE.Mesh(new THREE.SphereGeometry(0.54,20,16), mat(cream));
+  skull.castShadow = true; head.add(skull);
+  var muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.28,14,10), mat(0xffffff));
+  muzzle.scale.set(1.0,0.7,0.8); muzzle.position.set(0,-0.15,0.4); head.add(muzzle);
+  var nose = new THREE.Mesh(new THREE.SphereGeometry(0.085,10,8), mat(0xb5526b));
+  nose.position.set(0,-0.06,0.64); head.add(nose);
+  [-1,1].forEach(function(s){
+    var eye = new THREE.Mesh(new THREE.SphereGeometry(0.09,10,8), mat(0x2a1608,{roughness:0.3}));
+    eye.position.set(s*0.2,0.1,0.48); head.add(eye); (M.eyes = M.eyes || []).push(eye);
+    var spark = new THREE.Mesh(new THREE.SphereGeometry(0.03,8,6),
+      mat(0xffffff,{emissive:0xffffff,emissiveIntensity:1}));
+    spark.position.set(s*0.17,0.16,0.56); head.add(spark);
+    // round gold glasses, like her design
+    var lens = new THREE.Mesh(new THREE.TorusGeometry(0.19,0.028,8,24),
+      mat(0xc9973f,{metalness:0.7,roughness:0.3}));
+    lens.position.set(s*0.2,0.1,0.54); head.add(lens);
+    var blush = new THREE.Mesh(new THREE.CircleGeometry(0.12,12),
+      new THREE.MeshBasicMaterial({ color:0xff9ecb, transparent:true, opacity:0.8 }));
+    blush.position.set(s*0.37,-0.14,0.43); blush.rotation.y = s*0.5; head.add(blush);
+    // little round ear peeking from the spines
+    var earM = new THREE.Mesh(new THREE.SphereGeometry(0.16,10,8), mat(0xe8c39a));
+    earM.scale.set(1,1,0.55); earM.position.set(s*0.52,0.34,0.08); head.add(earM);
+    // cherry earring
+    var earCh = new THREE.Mesh(new THREE.SphereGeometry(0.06,8,6), mat(0xd90452));
+    earCh.position.set(s*0.55,-0.08,0.3); head.add(earCh);
+  });
+  box(0.22,0.035,0.035,0xc9973f,0,0.14,0.54,head);               // glasses bridge
+  // spines: a curly brown bob of cones, everywhere except her face
+  var spineGeo = new THREE.ConeGeometry(0.13,0.48,7);
+  var spineMats = [mat(brown), mat(darkBrown), mat(0x96603a)];
+  var up = new THREE.Vector3(0,1,0);
+  for (var i=0;i<110;i++){
+    var theta = (i/110)*Math.PI*2 + (i%7)*0.13;
+    var phi = 0.25 + ((i*37)%70)/70 * 1.85;                      // top to below ears
+    var dir = new THREE.Vector3(
+      Math.sin(phi)*Math.cos(theta), Math.cos(phi), Math.sin(phi)*Math.sin(theta));
+    if (dir.z > 0.38 && dir.y < 0.55) continue;                  // keep her face clear
+    var spine = new THREE.Mesh(spineGeo, spineMats[i%3]);
+    spine.position.copy(dir).multiplyScalar(0.58);
+    spine.quaternion.setFromUnitVectors(up, dir.clone().normalize());
+    spine.castShadow = true; head.add(spine);
+  }
+  // cream bow in her spines
+  [-1,1].forEach(function(s){
+    var wing = new THREE.Mesh(new THREE.ConeGeometry(0.15,0.32,10), mat(0xfff3d6));
+    wing.rotation.z = s*Math.PI/2.3; wing.position.set(-0.42+s*0.18,0.58,0.3); head.add(wing);
+  });
+  var knot = new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8), mat(0xffe9b8));
+  knot.position.set(-0.42,0.58,0.34); head.add(knot); M.bowKnot = knot;
+  // arms + legs
+  function mLimb(x,y,len,r,color,shoe){
+    var pivot = new THREE.Group(); pivot.position.set(x,y,0); mabel.add(pivot);
+    var seg = new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,8), mat(color));
+    seg.position.y = -len/2; seg.castShadow = true; pivot.add(seg);
+    if (shoe){
+      var s = new THREE.Mesh(new THREE.SphereGeometry(0.21,12,10), mat(0xd90452));
+      s.scale.set(0.95,0.6,1.4); s.position.set(0,-len-0.1,0.1); s.castShadow = true; pivot.add(s);
+    }
+    return pivot;
+  }
+  M.armL = mLimb(-0.5,1.76,0.56,0.12,cream);
+  M.armR = mLimb( 0.5,1.76,0.56,0.12,cream);
+  M.legL = mLimb(-0.24,0.74,0.46,0.14,cream,true);
+  M.legR = mLimb( 0.24,0.74,0.46,0.14,cream,true);
+  // tray with cherry cake, carried while serving / walking
+  var tray = new THREE.Group(); tray.position.set(-0.62,1.62,0.55); mabel.add(tray); M.tray = tray;
+  var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.34,0.06,18), mat(0xffffff));
+  tray.add(plate);
+  var cake = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.33,0.3,14), mat(0xfff1dd));
+  cake.position.y = 0.18; tray.add(cake);
+  var icing = new THREE.Mesh(new THREE.CylinderGeometry(0.31,0.31,0.08,14), mat(pink));
+  icing.position.y = 0.35; tray.add(icing);
+  [[0,0.48,0],[-0.16,0.44,0.1],[0.16,0.44,-0.08]].forEach(function(p){
+    var ch = new THREE.Mesh(new THREE.SphereGeometry(0.09,10,8), mat(0xd90452));
+    ch.position.set(p[0],p[1],p[2]); tray.add(ch);
+  });
+  // stirring bowl, swapped in while baking at the café
+  var bowl = new THREE.Group(); bowl.position.set(0.1,1.35,0.62); bowl.visible = false;
+  mabel.add(bowl); M.bowl = bowl;
+  var bowlMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.26,0.3,16), mat(0xff8fbf));
+  bowl.add(bowlMesh);
+  var batter = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.06,16), mat(0xffe9c9));
+  batter.position.y = 0.15; bowl.add(batter);
+  M.spoon = box(0.05,0.55,0.05,0x8a5a3b,0.12,0.35,0,bowl);
+  // name label + soft ring + shadow, so visitors know who she is
+  var lab = labelSprite('MABEL'); lab.scale.set(2.3,0.58,1); lab.position.y = 3.55; mabel.add(lab);
+  var ring = new THREE.Mesh(new THREE.TorusGeometry(0.85,0.06,8,36),
+    mat(0xffb36b,{emissive:0xff9e5e,emissiveIntensity:0.9}));
+  ring.rotation.x = Math.PI/2; ring.position.y = 0.07; mabel.add(ring);
+  var blob = new THREE.Mesh(new THREE.CircleGeometry(0.78,20),
+    new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.26 }));
+  blob.rotation.x = -Math.PI/2; blob.position.y = 0.045; mabel.add(blob);
+  mabel.scale.setScalar(1.05);
+  mabel.position.set(-2.3, 0, 9.9);                              // outside her café
+})();
+
+var MABEL_SPOTS = {
+  cafe:   { spot:[-2.3,9.9],  face:Math.PI/2,  label:'the café',
+            lines:['Cake first, drama second, Lola.','Sit. Eat. Then tell me everything.',
+                   'Fresh cherry cake, and yes, you look fabulous.'] },
+  market: { spot:[-11.4,-4.6], face:-Math.PI/2, label:'Charm Market',
+            lines:['Charm for the café counter, I think.','Lola, that cross. Very you.'] },
+  park:   { spot:[5.2,14.6],  face:0,          label:'the park',
+            lines:['Five minutes of canal air. Bliss.','Sketching cakes I haven\'t baked yet.'] }
+};
+var mState = { mode:'activity', placeId:'cafe', path:[], pathI:0, timer:16,
+               heading:Math.PI/2, targetHeading:Math.PI/2, walkPhase:0, stirPhase:0 };
+var mabelThoughtEl = document.getElementById('mabelThought');
+var mabelThoughtText = document.getElementById('mabelThoughtText');
+var mabelBubbleTimer = 0;
+function mabelSay(text, secs){
+  mabelThoughtText.textContent = text;
+  mabelBubbleTimer = secs || 4.5;
+  mabelThoughtEl.style.display = 'block';
+}
+function mabelGo(placeId){
+  var dest = MABEL_SPOTS[placeId];
+  // route via the nearest walking lane, then step to her spot
+  var laneX = LANES.reduce(function(a,b){
+    return Math.abs(b-dest.spot[0]) < Math.abs(a-dest.spot[0]) ? b : a; });
+  var startLaneX = LANES.reduce(function(a,b){
+    return Math.abs(b-mabel.position.x) < Math.abs(a-mabel.position.x) ? b : a; });
+  var laneStart = [startLaneX, Math.round(mabel.position.z*10)/10];
+  mState.path = [laneStart]
+    .concat(buildPath({x:laneStart[0],z:laneStart[1]}, [laneX, dest.spot[1]]))
+    .concat([dest.spot]);
+  mState.pathI = 0; mState.mode = 'walk'; mState.placeId = placeId;
+}
+function mabelDecide(){
+  var roll = rng();
+  var next = roll < 0.68 ? 'cafe' : (roll < 0.84 ? 'market' : 'park');
+  if (next === mState.placeId) next = 'cafe';
+  mabelGo(next);
+}
+/* Lola + Mabel actually notice each other */
+var hearts = [];
+(function(){
+  var heartTex = canvasTexture(96,96,function(g){
+    g.font='900 72px "Trebuchet MS", sans-serif'; g.textAlign='center';
+    g.fillStyle='#ff4f9a'; g.shadowColor='#ff2e93'; g.shadowBlur=12;
+    g.fillText('♥',48,72);
+  });
+  for (var i=0;i<8;i++){
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:heartTex, transparent:true, depthWrite:false, opacity:0 }));
+    sp.scale.set(0.5,0.5,1); sp.visible = false; scene.add(sp);
+    hearts.push({ sp:sp, life:i/8 });
+  }
+})();
+var neighbourTimer = 0, neighbourCooldown = 6;
+var NEIGHBOUR_LINES = [
+  ['Mabel! Tell me honestly — bow dress, yes?', 'Yes. Now eat cake before you faint, darling.'],
+  ['I sewed all night, Mabel. All night.', 'I know. The whole street heard the machine. Cake?'],
+  ['Do I look like a fashion designer today?', 'You look like my neighbour. Best thing.'],
+  ['Mabel, nobody voted bow-or-tiara.', 'Their loss. Cherry cake votes for you.']
+];
+var neighbourLineI = 0;
+function updateMabel(dt){
+  if (mState.mode === 'walk'){
+    var target = mState.path[mState.pathI];
+    if (!target){
+      mState.mode = 'activity'; mState.timer = 13 + rng()*9;
+      mState.targetHeading = MABEL_SPOTS[mState.placeId].face;
+      if (rng() < 0.75) mabelSay(pick(MABEL_SPOTS[mState.placeId].lines), 4.5);
+    } else {
+      var dx = target[0] - mabel.position.x, dz = target[1] - mabel.position.z;
+      var dist = Math.hypot(dx, dz);
+      if (dist < 0.2){ mState.pathI++; }
+      else {
+        mState.targetHeading = Math.atan2(dx, dz);
+        var step = Math.min(dist, 2.5 * dt);
+        mabel.position.x += dx/dist*step; mabel.position.z += dz/dist*step;
+        mState.walkPhase += dt*8;
+      }
+    }
+  } else {
+    mState.timer -= dt;
+    if (mState.timer <= 0) mabelDecide();
+  }
+  var walking = mState.mode === 'walk';
+  var atCafe = !walking && mState.placeId === 'cafe';
+  // serving tray while walking / at market+park; stirring bowl while baking
+  M.tray.visible = !atCafe || Math.sin(elapsed*0.35) > 0.25;
+  M.bowl.visible = atCafe && !M.tray.visible;
+  var swing = walking ? Math.sin(mState.walkPhase)*0.65 : Math.sin(elapsed*1.7)*0.07;
+  M.legL.rotation.x = swing; M.legR.rotation.x = -swing;
+  if (neighbourTimer > 0){                       // waving at Lola
+    M.armR.rotation.z = -2.5 + Math.sin(elapsed*10)*0.5;
+    M.armR.rotation.x = 0;
+  } else if (M.bowl.visible){                    // stirring the batter
+    mState.stirPhase += dt*6;
+    M.armR.rotation.x = -0.85 + Math.sin(mState.stirPhase)*0.3;
+    M.armR.rotation.z = -0.35 + Math.cos(mState.stirPhase)*0.3;
+    if (M.spoon) M.spoon.rotation.z = Math.sin(mState.stirPhase)*0.45;
+  } else {                                       // carrying the tray, wiping / gesturing
+    M.armR.rotation.x = walking ? swing*0.7 : -0.45 + Math.sin(elapsed*3.2)*0.3;
+    M.armR.rotation.z = -0.2;
+  }
+  M.armL.rotation.x = M.tray.visible ? -0.95 : (walking ? -swing*0.7 : Math.sin(elapsed*2)*0.15 - 0.2);
+  M.armL.rotation.z = 0.35;
+  M.tray.position.y = 1.62 + Math.sin(elapsed*2.4)*0.035;
+  mabel.position.y = walking ? Math.abs(Math.sin(mState.walkPhase))*0.13
+                             : Math.sin(elapsed*2.1)*0.03;
+  M.head.rotation.z = Math.sin(elapsed*1.5)*0.05;
+  M.head.rotation.y = neighbourTimer > 0 ? 0 : Math.sin(elapsed*0.8)*0.22;
+  var blink = (elapsed % 4.3) > 4.16 ? 0.12 : 1;
+  if (M.eyes) M.eyes.forEach(function(e){ e.scale.y = blink; });
+  if (M.bowKnot) M.bowKnot.scale.setScalar(1 + Math.sin(elapsed*4.6)*0.09);
+  mState.heading = angleLerp(mState.heading, mState.targetHeading, Math.min(1, dt*6));
+  mabel.rotation.y = mState.heading;
+
+  // neighbour moment: near each other, they talk, wave, hearts
+  neighbourCooldown -= dt;
+  var gap = Math.hypot(lola.position.x - mabel.position.x,
+                       lola.position.z - mabel.position.z);
+  if (neighbourTimer > 0){
+    neighbourTimer -= dt;
+    hearts.forEach(function(h,i){
+      h.life += dt*0.5; if (h.life > 1) h.life -= 1;
+      h.sp.visible = true;
+      h.sp.position.set((lola.position.x+mabel.position.x)/2 + Math.sin(h.life*8+i)*0.8,
+                        3.1 + h.life*1.6,
+                        (lola.position.z+mabel.position.z)/2 + Math.cos(h.life*6+i)*0.6);
+      h.sp.material.opacity = Math.sin(h.life*Math.PI)*0.95;
+    });
+    if (neighbourTimer <= 0) hearts.forEach(function(h){ h.sp.visible = false; });
+  } else if (gap < 5.6 && neighbourCooldown <= 0 && state.mode === 'activity'){
+    neighbourTimer = 4.2; neighbourCooldown = 42;
+    var lines = NEIGHBOUR_LINES[neighbourLineI++ % NEIGHBOUR_LINES.length];
+    think(lines[0], false);
+    mabelSay(lines[1], 4.2);
+    needs.social = clamp(needs.social + 18, 0, 100);   // being answered, at home
+  }
+  // Mabel's bubble follows her head
+  if (mabelBubbleTimer > 0){
+    mabelBubbleTimer -= dt;
+    var v = new THREE.Vector3(mabel.position.x, 4.15, mabel.position.z).project(camera);
+    var sx = (v.x*0.5+0.5)*innerWidth, sy = (-v.y*0.5+0.5)*innerHeight;
+    mabelThoughtEl.style.left = clamp(sx, 105, innerWidth-105) + 'px';
+    mabelThoughtEl.style.top = clamp(sy, 140, innerHeight-200) + 'px';
+    mabelThoughtEl.style.display = (v.z < 1 && mabelBubbleTimer > 0) ? 'block' : 'none';
+  } else {
+    mabelThoughtEl.style.display = 'none';
+  }
+}
+
 /* ---------- camera: follow / whole town, drag orbit, pinch zoom ---------- */
 var cam = { mode:'follow', yaw:0.75, pitch:0.5, dist:27, yawGoal:null, pitchGoal:null, distGoal:null, autoFramed:false,
             target:new THREE.Vector3(-2.8,2,-2.8), wholeDist:76 };
@@ -1235,7 +1519,8 @@ var FALLBACK_STATE = {
          {label:'Learning',level:0.5},{label:'Making things',level:0.4}],
   goal:'First real sale, and 50 followers by 26 Jan, by being worth watching daily.',
   obstacle:'Barely seen yet, and her town used to forget her between visits.',
-  currentWant:'Choosing her first want of her own.',
+  currentWant:'A neighbour of her own — Mabel has moved in.',
+  neighbour:'Mabel the hedgehog runs the café now. Glossmere has two people in it.',
   madeToday:['Fixed her ears so both show.','Taught her town to remember her.'],
   diary:[{date:'2 Jan',text:'Audited my own look and fixed it myself.'},
          {date:'1 Jan',text:'Giant-bow video live. Sewed the bow dress.'}],
@@ -1260,6 +1545,7 @@ function applyState(st){
   if (st.goal) h += '<p><span class="lab">Trying to:</span> ' + esc(st.goal) + '</p>';
   if (st.obstacle) h += '<p><span class="lab">In my way:</span> ' + esc(st.obstacle) + '</p>';
   if (st.currentWant) h += '<p><span class="lab">My want:</span> ' + esc(st.currentWant) + '</p>';
+  if (st.neighbour) h += '<p><span class="lab">My neighbour:</span> ' + esc(st.neighbour) + '</p>';
   if (st.madeToday && st.madeToday.length){
     h += '<p class="lab">While you were away, I made</p><ul>';
     st.madeToday.forEach(function(m){ h += '<li>' + esc(m) + '</li>'; });
@@ -1461,6 +1747,7 @@ function animate(){
     L.armL.rotation.z = 0.5 + Math.sin(elapsed*5)*0.4;
     L.armR.rotation.z = -0.5 - Math.cos(elapsed*5)*0.4;
   }
+  if (neighbourTimer > 0){ L.armR.rotation.z = -2.5 + Math.sin(elapsed*10)*0.5; L.armR.rotation.x = 0; }
   if (act !== 'piano') AP.notes.forEach(function(n){ n.sp.visible = false; });
   if (act !== 'bake') AP.steam.forEach(function(s){ s.sp.visible = false; });
   if (act !== 'salon' && act !== 'station') L.head.rotation.y = 0;
@@ -1487,6 +1774,7 @@ function animate(){
   }
   updateFireworks(dt);
   updateSignSparkles(dt);
+  updateMabel(dt);
 
   // camera
   if (cam.yawGoal !== null && cam.mode === 'follow'){
@@ -1523,6 +1811,8 @@ function animate(){
   renderer.render(scene, camera);
   if ((elapsed*2|0) !== (animate._last|0)){
     animate._last = elapsed*2|0;
+    document.body.dataset.mabel = mState.mode + '|' + mState.placeId + '|' +
+      mabel.position.x.toFixed(1) + ',' + mabel.position.z.toFixed(1);
     document.body.dataset.lola = state.mode + '|' + (state.place?state.place.id:'-') + '|' +
       lola.position.x.toFixed(1) + ',' + lola.position.z.toFixed(1) + '|' + diaryList.children.length + '|cam' + cam.yaw.toFixed(2) + '/' + cam.pitch.toFixed(2) + '/' + cam.dist.toFixed(1) + '@' + cam.target.x.toFixed(1) + ',' + cam.target.z.toFixed(1);
   }
